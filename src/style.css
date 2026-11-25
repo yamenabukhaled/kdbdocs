@@ -2890,3 +2890,13 @@ button.find-open {
 .file-actions .note {
   font-size: 12px;
 }
+
+/* ===== Feature: save collections as folders ===== */
+.shelf-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#save-folders[hidden] {
+  display: none;
+}

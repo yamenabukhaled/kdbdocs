@@ -63,7 +63,9 @@ Firebase's automatic hybrid modes (`PREFER_ON_DEVICE` / `PREFER_IN_CLOUD`) can f
   - **Find it for me:** describe a file you half-remember and the device picks the best matches.
   - **Clearer titles:** vague names like `notes.txt` get a descriptive title. Originals are never renamed.
 - **Manual control:** a collection picker on every card, an editable collection list, and on-device collection descriptions.
-- **Storage:** everything lives in the browser (IndexedDB). Originals are never moved, renamed or uploaded. Backup and restore to a local file.
+- **Your files, not just their text:** a private copy of each original is kept in the browser (Origin Private File System), so you can **Open** PDFs and text files or **Download** any original from its file view.
+- **Save as folders:** on All Collections, pick a folder on your computer and KDBDocs creates one subfolder per collection with copies of its files. Nothing is moved, renamed, deleted or overwritten.
+- **Storage:** everything lives in the browser (IndexedDB plus the private file storage). Originals on your disk are never moved, renamed or uploaded. Backup and restore to a local file (text and organization; original copies stay in the browser).
 
 ## Run it
 

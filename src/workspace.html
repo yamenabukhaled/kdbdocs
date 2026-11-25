@@ -95,9 +95,18 @@
   <section class="collection-shelf" aria-label="Collections">
     <div class="nav-heading">
       <h2>Collections</h2>
-      <button id="new-category" class="icon-button" aria-label="Add category">
-        + New collection
-      </button>
+      <div class="shelf-actions">
+        <button id="save-folders" class="secondary" hidden>
+          Save as folders…
+        </button>
+        <button
+          id="new-category"
+          class="icon-button"
+          aria-label="Add collection"
+        >
+          + New collection
+        </button>
+      </div>
     </div>
     <div class="collection-deck">
       <div id="category-list"></div>

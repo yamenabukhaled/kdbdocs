@@ -46,7 +46,9 @@ async function open(page: Page) {
 async function category(page: Page, name = "Coursework", localOnly = true) {
   if (!(await page.locator("#new-category").isVisible()))
     await page.locator("#home-filter").click();
-  await page.getByRole("button", { name: "Add category", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Add collection", exact: true })
+    .click();
   await page.locator("#category-name").fill(name);
   await page
     .locator("#category-description")

@@ -46,6 +46,10 @@ import { exportArchive, importArchive, type Archive } from "./archive";
 import { reviewEvent } from "./analysis";
 import { askExcerpt, askPrompt, validateAnswer } from "./ask";
 import {
+  folderSavingSupported,
+  saveCollectionsAsFolders,
+} from "./export-folders";
+import {
   listOriginals,
   originalsSupported,
   pruneOriginals,
@@ -953,6 +957,8 @@ export function mountWorkspace(root: HTMLElement) {
     renderFind();
     document.body.classList.toggle("collections-page", collectionsPage);
     el("collections-filter").classList.toggle("active", collectionsPage);
+    el("save-folders").hidden =
+      !collectionsPage || !library.documents.some((d) => d.categoryId);
     const list = el("document-list");
     list.classList.toggle(
       "document-grid",
@@ -1454,6 +1460,67 @@ export function mountWorkspace(root: HTMLElement) {
     modal("category-dialog").showModal();
   }
   el("new-category").onclick = () => editCategory();
+  el("save-folders").onclick = async () => {
+    if (running || importing || writing) return;
+    if (!folderSavingSupported()) {
+      say(
+        "This browser can't save folders. Use Chrome on a computer, or Download files one by one.",
+        true,
+      );
+      return;
+    }
+    // Chrome refuses Desktop, Documents, Downloads and system folders themselves.
+    say(
+      "Pick or create a folder for the copies, e.g. a new folder inside Documents. Chrome won't let websites write directly into Desktop, Documents or Downloads.",
+    );
+    let target: FileSystemDirectoryHandle;
+    try {
+      target = await (
+        window as unknown as {
+          showDirectoryPicker(options: {
+            mode: "readwrite";
+            id?: string;
+          }): Promise<FileSystemDirectoryHandle>;
+        }
+      ).showDirectoryPicker({ mode: "readwrite", id: "kdbdocs-export" });
+    } catch {
+      return; // Picker cancelled.
+    }
+    const button = el<HTMLButtonElement>("save-folders");
+    button.disabled = true;
+    try {
+      const result = await saveCollectionsAsFolders(
+        library,
+        target,
+        (done, total) => say(`Saving copies ${done} of ${total}…`),
+      );
+      const problems = [
+        result.missing.length
+          ? `${result.missing.length} not saved because the original isn't kept (upload again first): ${result.missing.slice(0, 5).join(", ")}${result.missing.length > 5 ? "…" : ""}.`
+          : "",
+        result.failed.length
+          ? `${result.failed.length} couldn't be written: ${result.failed.slice(0, 5).join(", ")}.`
+          : "",
+        result.unfiled
+          ? `${result.unfiled} unfiled ${result.unfiled === 1 ? "file was" : "files were"} left out.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      say(
+        `Saved ${result.saved} ${result.saved === 1 ? "copy" : "copies"} into ${result.folders} ${result.folders === 1 ? "folder" : "folders"} in "${target.name}". Nothing was moved or deleted.${problems ? " " + problems : ""}`,
+        !!(result.missing.length || result.failed.length),
+      );
+    } catch (error) {
+      say(
+        `Saving stopped: ${error instanceof Error ? error.message : "the folder couldn't be written"}. Files already saved stay there; nothing was deleted.`,
+        true,
+      );
+    } finally {
+      button.disabled = false;
+      protectControls();
+    }
+  };
   el<HTMLFormElement>("category-form").onsubmit = async (event) => {
     event.preventDefault();
     try {
