@@ -309,6 +309,26 @@ export async function writeLibrary(
     };
   });
 }
+/** Document ids held by the one-step Undo snapshot (so their files are kept). */
+export async function undoDocumentIds(): Promise<string[]> {
+  const database = await openDatabase();
+  return new Promise((resolve) => {
+    const transaction = database.transaction("undo", "readonly");
+    const request = transaction.objectStore("undo").get("last");
+    transaction.oncomplete = () => {
+      database.close();
+      resolve(
+        (request.result?.library?.documents ?? []).map(
+          (d: { id: string }) => d.id,
+        ),
+      );
+    };
+    transaction.onabort = () => {
+      database.close();
+      resolve([]);
+    };
+  });
+}
 export async function undoLibrary(current: Library): Promise<Library> {
   const database = await openDatabase();
   const entry = await new Promise<

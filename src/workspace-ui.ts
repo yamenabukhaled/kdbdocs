@@ -39,11 +39,20 @@ import {
   undoLibrary,
   documentParts,
   fullWorkspace,
+  undoDocumentIds,
 } from "./storage";
 import { restorePlan } from "./backup";
 import { exportArchive, importArchive, type Archive } from "./archive";
 import { reviewEvent } from "./analysis";
 import { askExcerpt, askPrompt, validateAnswer } from "./ask";
+import {
+  listOriginals,
+  originalsSupported,
+  pruneOriginals,
+  readOriginal,
+  saveOriginal,
+  viewType,
+} from "./originals";
 import { comingUp, displayName } from "./plan";
 import { findCandidates, findPrompt, validateFind } from "./find";
 import { initializeLocal, inferLocal } from "./firebase";
@@ -115,6 +124,70 @@ export function mountWorkspace(root: HTMLElement) {
     try {
       localStorage.setItem(recentKey, JSON.stringify(recentCollections));
     } catch {}
+  }
+  // Documents whose original file is kept in this browser (OPFS).
+  let originalIds = new Set<string>();
+  let originalBytes = 0;
+  async function refreshOriginals() {
+    const sizes = await listOriginals();
+    originalIds = new Set(sizes.keys());
+    originalBytes = [...sizes.values()].reduce((a, b) => a + b, 0);
+  }
+  async function originalBlob(document: DocumentMeta) {
+    const file = await readOriginal(document.id);
+    if (!file) {
+      say(
+        "The original isn't kept for this file. Upload it again to open it here.",
+        true,
+      );
+      return undefined;
+    }
+    return file;
+  }
+  async function openOriginal(document: DocumentMeta) {
+    const type = viewType(document.name);
+    const file = await originalBlob(document);
+    if (!file || !type) return;
+    const url = URL.createObjectURL(new Blob([file], { type }));
+    window.open(url, "_blank", "noopener");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+  async function downloadOriginal(document: DocumentMeta) {
+    const file = await originalBlob(document);
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const link = window.document.createElement("a");
+    link.href = url;
+    link.download = document.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+  function fileActions(document: DocumentMeta) {
+    const row = element("div");
+    row.className = "file-actions";
+    if (originalIds.has(document.id)) {
+      if (viewType(document.name))
+        row.append(
+          button("Open", () => void openOriginal(document), "primary"),
+        );
+      row.append(button("Download", () => void downloadOriginal(document)));
+      if (!viewType(document.name)) {
+        const note = element(
+          "span",
+          "Word and PowerPoint files open after you download them.",
+        );
+        note.className = "note";
+        row.append(note);
+      }
+    } else {
+      const note = element(
+        "span",
+        "Original not kept (uploaded before KDBDocs stored copies). Upload it again to open it here.",
+      );
+      note.className = "note";
+      row.append(note);
+    }
+    return row;
   }
   // Files the person just moved themselves get a brief highlight on their card.
   const justMoved = new Set<string>();
@@ -1230,12 +1303,13 @@ export function mountWorkspace(root: HTMLElement) {
                 : rule,
             ),
           }),
-          "Removed from the library. Original file untouched; Undo is available.",
+          "Removed from the library. Your original file is untouched; Undo is available.",
         ),
       "danger-button",
     );
     panel.append(
       top,
+      fileActions(document),
       result,
       askBox(document),
       assignment,
@@ -1494,7 +1568,7 @@ export function mountWorkspace(root: HTMLElement) {
     try {
       const estimate = await navigator.storage.estimate();
       el("storage-info").textContent =
-        `Using about ${((estimate.usage ?? 0) / 1_000_000).toFixed(1)} MB in this browser.`;
+        `Using about ${((estimate.usage ?? 0) / 1_000_000).toFixed(1)} MB in this browser, including ${(originalBytes / 1_000_000).toFixed(1)} MB of original files kept so you can open them.`;
     } catch {
       el("storage-info").textContent = "";
     }
@@ -1692,6 +1766,14 @@ export function mountWorkspace(root: HTMLElement) {
             [part.body],
             index === 0,
           );
+          if (saved && originalsSupported())
+            try {
+              await saveOriginal(part.meta.id, file);
+              originalIds.add(part.meta.id);
+              originalBytes += file.size;
+            } catch {
+              // Not fatal: the text is saved; only Open/Download is unavailable.
+            }
           if (!saved) {
             parts.pop();
             clearTimeout(modelTimer);
@@ -2342,6 +2424,21 @@ export function mountWorkspace(root: HTMLElement) {
       library = saved;
       ready = true;
       render();
+      // Original-file housekeeping runs in the background; the library never
+      // waits for it. Open/Download buttons appear once the list is loaded.
+      void (async () => {
+        try {
+          await refreshOriginals();
+          render();
+          const keep = new Set([
+            ...library.documents.map((d) => d.id),
+            ...(await undoDocumentIds()),
+          ]);
+          if (await pruneOriginals(keep)) await refreshOriginals();
+        } catch {
+          // Storage unavailable: Open/Download just won't show.
+        }
+      })();
       say("Local workspace ready. Changes save automatically in this browser.");
       const id = new URLSearchParams(location.hash.slice(1)).get("doc");
       if (id) void selectDocument(id, false);
