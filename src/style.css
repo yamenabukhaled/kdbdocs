@@ -2999,3 +2999,45 @@ body.library-empty #organize-panel {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ===== UX: quieter screen ===== */
+#search-status[hidden] {
+  display: none;
+}
+/* Import progress: one slim row instead of a large box. */
+#import-report,
+.has-documents #import-report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  margin: 0 0 16px;
+  border-radius: 12px;
+}
+#import-report[hidden],
+.has-documents #import-report[hidden] {
+  display: none;
+}
+#import-report #import-report-text,
+.has-documents #import-report-text {
+  margin: 0;
+  font-size: 13px;
+}
+#import-report #import-report-progress,
+.has-documents #import-report-progress {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: 100%;
+  height: 4px;
+  margin: 0;
+}
+#import-report button {
+  width: auto;
+  min-height: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+#stop-import[hidden] {
+  display: none;
+}

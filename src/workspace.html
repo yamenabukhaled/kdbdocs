@@ -212,7 +212,7 @@
           id="document-search"
           type="search"
           aria-label="Search documents"
-          placeholder="Remember a phrase or something about a document…"
+          placeholder='Search your files: a phrase, a topic, or "exact words"'
         /><select id="collection-filter" aria-label="Filter collection">
           <option value="all">All documents</option>
           <option value="unassigned">Unassigned</option>
@@ -262,10 +262,7 @@
       aria-live="polite"
       hidden
     ></section>
-    <p id="search-status" class="note" role="status">
-      Search filenames and extracted text. Use quotes for an exact phrase.
-      Unextracted content is not searchable.
-    </p>
+    <p id="search-status" class="note" role="status" hidden></p>
     <div id="document-list"></div>
     <div class="pagination" id="library-pagination">
       <button id="prev-page" class="secondary">Previous</button

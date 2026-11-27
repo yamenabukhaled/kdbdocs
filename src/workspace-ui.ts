@@ -394,11 +394,12 @@ export function mountWorkspace(root: HTMLElement) {
   });
   // One quiet status line: routine messages fade after a few seconds; errors stay.
   let sayTimer: ReturnType<typeof setTimeout> | undefined;
-  function say(message: string, error = false) {
+  // quiet: record the status for assistive tech/tests without showing a banner.
+  function say(message: string, error = false, quiet = false) {
     const line = el("workspace-message");
     line.textContent = message;
     line.classList.toggle("error", error);
-    line.hidden = !message;
+    line.hidden = !message || quiet;
     clearTimeout(sayTimer);
     if (message && !error)
       sayTimer = setTimeout(() => (line.hidden = true), 6000);
@@ -811,11 +812,12 @@ export function mountWorkspace(root: HTMLElement) {
     const query = el<HTMLInputElement>("document-search").value.trim();
     if (!query) {
       searchHits.clear();
-      el("search-status").textContent =
-        "Search filenames and extracted text. Use quotes for an exact phrase. Unextracted content is not searchable.";
+      el("search-status").textContent = "";
+      el("search-status").hidden = true;
       renderDocuments();
       return;
     }
+    el("search-status").hidden = false;
     el("search-status").textContent = "Searching saved text locally…";
     const hits = new Map<string, SearchHit>();
     try {
@@ -1161,6 +1163,8 @@ export function mountWorkspace(root: HTMLElement) {
         ?.focus({ preventScroll: true });
     el("page-label").textContent =
       `${documents.length} files · Page ${page + 1} of ${pages}`;
+    // No pager when everything fits on one page.
+    el("library-pagination").hidden ||= pages <= 1;
     document.body.classList.toggle(
       "has-documents",
       library.documents.length > 0,
@@ -2531,7 +2535,11 @@ export function mountWorkspace(root: HTMLElement) {
           // Storage unavailable: Open/Download just won't show.
         }
       })();
-      say("Local workspace ready. Changes save automatically in this browser.");
+      say(
+        "Local workspace ready. Changes save automatically in this browser.",
+        false,
+        true,
+      );
       const id = new URLSearchParams(location.hash.slice(1)).get("doc");
       if (id) void selectDocument(id, false);
     })
