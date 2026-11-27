@@ -232,7 +232,9 @@ test("native Chrome directory drag opens a folder preview", async ({
   });
   await open(page);
   await page.locator("#home-filter").click();
-  const box = await page.locator("#drop-zone").boundingBox();
+  const box = await page
+    .locator("#drop-zone:visible, #welcome-drop:visible")
+    .boundingBox();
   const session = await page.context().newCDPSession(page);
   const data = { items: [], files: [folder], dragOperationsMask: 1 };
   for (const type of ["dragEnter", "dragOver", "drop"])

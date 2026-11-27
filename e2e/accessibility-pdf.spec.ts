@@ -8,7 +8,7 @@ test("empty library, category editor, selected document and settings pass automa
 }, testInfo) => {
   const observations: unknown[] = [];
   await page.goto("/");
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#all-filter").click();
@@ -85,7 +85,7 @@ test("encrypted PDFs stay manual with a specific unlock-copy error", async ({
     document.end();
   });
   await page.goto("/");
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#all-filter").click();

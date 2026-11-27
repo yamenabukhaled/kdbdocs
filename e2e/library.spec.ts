@@ -38,7 +38,7 @@ async function open(page: Page) {
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#all-filter").click();

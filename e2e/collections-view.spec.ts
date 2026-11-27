@@ -32,7 +32,7 @@ test("recent collection cap, full grid, focused file grids and collection-only F
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   for (let i = 0; i < 7; i++) {

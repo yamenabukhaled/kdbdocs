@@ -7,10 +7,12 @@ async function selectFolder(page: Page) {
   const folder = await mkdtemp(join(parent, "recovery-folder-"));
   await writeFile(join(folder, "01.txt"), "first file text");
   await writeFile(join(folder, "02.txt"), "second file text");
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   const chooser = page.waitForEvent("filechooser");
   if (!(await page.locator("#upload-dialog[open]").count()))
-    await page.locator("#open-upload").click();
+    await page
+      .locator("#open-upload:visible, #welcome-options:visible")
+      .click();
   await page.locator("#choose-folder").click();
   await (await chooser).setFiles(folder);
   await expect(page.locator("#folder-selection")).toContainText("2 selected");
@@ -48,7 +50,9 @@ test("a second-file save failure remains visible after refresh and retry exclude
   await expect(page.locator("#document-count")).toHaveText("1");
   const chooser = page.waitForEvent("filechooser");
   if (!(await page.locator("#upload-dialog[open]").count()))
-    await page.locator("#open-upload").click();
+    await page
+      .locator("#open-upload:visible, #welcome-options:visible")
+      .click();
   await page.locator("#choose-folder").click();
   await (await chooser).setFiles(folder);
   await expect(page.locator("#folder-selection")).toContainText("1 selected");

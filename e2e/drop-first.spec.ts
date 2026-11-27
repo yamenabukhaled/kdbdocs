@@ -100,7 +100,7 @@ test("progressively saved manual imports undo as one batch and leave no searchab
   page,
 }) => {
   await open(page);
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#all-filter").click();
@@ -141,7 +141,7 @@ test("content phrases and combined filters find opaque filenames", async ({
 }) => {
   await simulatedDevice(page);
   await open(page);
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#all-filter").click();

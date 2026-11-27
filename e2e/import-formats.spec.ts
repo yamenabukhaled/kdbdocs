@@ -54,7 +54,7 @@ test("Word, ordered PowerPoint/notes and source code persist and search locally 
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#all-filter").click();
@@ -176,7 +176,7 @@ test("Office limits, damaged/encrypted packages, legacy formats and binary sourc
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#all-filter").click();

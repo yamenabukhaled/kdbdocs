@@ -8,7 +8,7 @@ test("library search resets filters, supports shortcuts and retains card focus",
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#library-files").setInputFiles([
@@ -88,7 +88,7 @@ test("home limits recent documents and places compact upload beside its heading"
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   await page.locator("#library-files").setInputFiles(
@@ -127,7 +127,7 @@ test("home limits recent documents and places compact upload beside its heading"
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#choose-folder").scrollIntoViewIfNeeded();
   await expect(page.locator("#choose-folder")).toBeVisible();
   await page.locator("#close-upload").click();
@@ -144,7 +144,7 @@ test("collection cards filter on click, keyboard and reduced motion; Home stays 
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   for (const name of ["Coursework", "Research"]) {
@@ -234,7 +234,7 @@ test("card collection picker saves without opening a document and supports undo 
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
-  await page.locator("#open-upload").click();
+  await page.locator("#open-upload:visible, #welcome-options:visible").click();
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   if (!(await page.locator("#new-category").isVisible()))

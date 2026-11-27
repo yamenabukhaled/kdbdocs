@@ -1165,6 +1165,14 @@ export function mountWorkspace(root: HTMLElement) {
       "has-documents",
       library.documents.length > 0,
     );
+    // First run: a welcome screen instead of an empty library.
+    document.body.classList.toggle(
+      "library-empty",
+      ready &&
+        !library.documents.length &&
+        !library.categories.length &&
+        !importSessionActive,
+    );
     document.body.classList.toggle("document-open", !!selected);
     root
       .querySelector(".app-layout")
@@ -2148,6 +2156,18 @@ export function mountWorkspace(root: HTMLElement) {
     });
   el("drop-zone").ondragleave = () =>
     el("drop-zone").classList.remove("drag-active");
+  el("welcome-folder").onclick = () =>
+    el<HTMLInputElement>("library-folder").click();
+  el("welcome-files").onclick = () =>
+    el<HTMLInputElement>("library-files").click();
+  el("welcome-options").onclick = () => el("open-upload").click();
+  for (const type of ["dragenter", "dragover"] as const)
+    el("welcome-drop").addEventListener(type, (event) => {
+      event.preventDefault();
+      el("welcome-drop").classList.add("drag-active");
+    });
+  el("welcome-drop").ondragleave = () =>
+    el("welcome-drop").classList.remove("drag-active");
   // Prevent dropped files from navigating the browser away from the saved library.
   window.addEventListener("dragover", (event) => {
     if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
@@ -2155,6 +2175,11 @@ export function mountWorkspace(root: HTMLElement) {
   window.addEventListener("drop", (event) => {
     if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
   });
+  // The welcome drop area behaves exactly like the upload tile.
+  el("welcome-drop").ondrop = (event) => {
+    el("welcome-drop").classList.remove("drag-active");
+    el("drop-zone").ondrop?.call(el("drop-zone"), event);
+  };
   el("drop-zone").ondrop = (event) => {
     event.preventDefault();
     el("drop-zone").classList.remove("drag-active");
