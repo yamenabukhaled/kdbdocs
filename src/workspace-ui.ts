@@ -1462,7 +1462,7 @@ export function mountWorkspace(root: HTMLElement) {
                   (rule) => rule.categoryId !== category.id,
                 ),
               }),
-              "Category removed; its documents are unassigned and local only.",
+              "Collection removed. Its files are now unfiled; Undo is available.",
             );
           },
           "danger-button remove-category",
@@ -1542,7 +1542,7 @@ export function mountWorkspace(root: HTMLElement) {
         editId ?? undefined,
       );
       if (!editId && library.categories.length >= 20)
-        throw new Error("Up to 20 categories are supported.");
+        throw new Error("You can have up to 20 collections.");
       const original = library.categories.find((c) => c.id === editId);
       const category: Category = {
         id: editId ?? crypto.randomUUID(),
@@ -1577,7 +1577,7 @@ export function mountWorkspace(root: HTMLElement) {
               rule.categoryId === editId ? { ...rule, active: false } : rule,
             ),
           }),
-          "Category saved locally. Suggestions invalidated; affected rules need reapproval.",
+          "Collection saved.",
         )
       ) {
         useCollection(category.id);

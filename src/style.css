@@ -3041,3 +3041,54 @@ body.library-empty #organize-panel {
 #stop-import[hidden] {
   display: none;
 }
+
+/* ===== UX: phone layout and collection card room ===== */
+/* Home deck: name and count only; descriptions live in All Collections. */
+#category-list:not(.collections-grid) .collection-description {
+  display: none;
+}
+/* Reserve room so the name never runs under "Edit" and the description never
+   runs under the ✧ button. */
+.collection-label {
+  padding-right: 40px;
+}
+.collections-grid .collection-card {
+  height: auto;
+  min-height: 136px;
+  padding-bottom: 44px;
+}
+.collections-grid .collection-description {
+  opacity: 1;
+  max-height: none;
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  /* Upload and Settings sit on the logo row instead of wrapping under the nav. */
+  body {
+    position: relative;
+  }
+  .workspace-heading .actions {
+    position: absolute;
+    top: 18px;
+    right: 16px;
+    gap: 6px;
+  }
+  .workspace-heading .actions button {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .library-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .library-nav .nav-button {
+    flex: 0 0 auto;
+  }
+}
+@media (max-width: 700px) {
+  .collections-page .collection-deck #drop-zone {
+    max-width: none;
+  }
+}
