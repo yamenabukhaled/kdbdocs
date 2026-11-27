@@ -307,10 +307,13 @@ export async function configureCheck() {
   if (!check) {
     if (!env.VITE_APPCHECK_SITE_KEY && !debug)
       throw new Error("Configure App Check in .env.local first; see README.");
+    // A fixed token from .env.local survives cleared storage and incognito;
+    // without one, the SDK makes a new random token per browser storage.
     if (debug)
       (
-        self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: boolean }
-      ).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+        self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }
+      ).FIREBASE_APPCHECK_DEBUG_TOKEN =
+        String(env.VITE_APPCHECK_DEBUG_TOKEN || "") || true;
     check = initializeAppCheck(cloudFirebaseApp(), {
       provider: new ReCaptchaEnterpriseProvider(
         String(env.VITE_APPCHECK_SITE_KEY || "debug-only"),
