@@ -12,6 +12,7 @@
     "format:check": "prettier --check src tests e2e playwright.config.ts tsconfig.json package.json"
   },
   "dependencies": {
+    "@fontsource/google-sans": "5.3.2",
     "fflate": "0.8.3",
     "firebase": "13.3.0",
     "pdfjs-dist": "6.5.438"

@@ -37,10 +37,12 @@ test("recent collection cap, full grid, focused file grids and collection-only F
   await page.locator("#close-upload").click();
   for (let i = 0; i < 7; i++) {
     if (!(await page.locator("#new-category").isVisible()))
-      await page.locator("#home-filter").click();
+      await page.locator("#collections-filter").click();
     await page.locator("#new-category").click();
     await page.locator("#category-name").fill(`Collection ${i}`);
     await page.locator("#save-category").click();
+    if (await page.locator("body.collections-page").count())
+      await page.locator("#home-filter").click();
     await expect(page.locator("#category-dialog")).not.toBeVisible();
   }
   await expect(page.locator("#category-list .collection-card")).toHaveCount(5);

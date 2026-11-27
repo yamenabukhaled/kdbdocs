@@ -45,7 +45,7 @@ async function open(page: Page) {
 }
 async function category(page: Page, name = "Coursework", localOnly = true) {
   if (!(await page.locator("#new-category").isVisible()))
-    await page.locator("#home-filter").click();
+    await page.locator("#collections-filter").click();
   await page
     .getByRole("button", { name: "Add collection", exact: true })
     .click();
@@ -55,6 +55,8 @@ async function category(page: Page, name = "Coursework", localOnly = true) {
     .fill("Assigned reading for classes");
   if (!localOnly) await page.locator("#category-private").uncheck();
   await page.locator("#save-category").click();
+  if (await page.locator("body.collections-page").count())
+    await page.locator("#home-filter").click();
   await expect(page.locator("#category-dialog")).not.toBeVisible();
 }
 async function textFile(
@@ -307,10 +309,12 @@ test("blocked storage and failed writes never report success", async ({
     };
   });
   if (!(await page.locator("#new-category").isVisible()))
-    await page.locator("#home-filter").click();
+    await page.locator("#collections-filter").click();
   await page.locator("#new-category").click();
   await page.locator("#category-name").fill("Unsaved");
   await page.locator("#save-category").click();
+  if (await page.locator("body.collections-page").count())
+    await page.locator("#home-filter").click();
   await expect(page.locator("#workspace-message")).toContainText(
     "Could not save locally",
   );
@@ -337,7 +341,7 @@ test("stale tabs cannot overwrite each other", async ({ page, context }) => {
   await open(second);
   await category(page, "First tab");
   if (!(await second.locator("#new-category").isVisible()))
-    await second.locator("#home-filter").click();
+    await second.locator("#collections-filter").click();
   await second.locator("#new-category").click();
   await second.locator("#category-name").fill("Second tab");
   await second.locator("#save-category").click();

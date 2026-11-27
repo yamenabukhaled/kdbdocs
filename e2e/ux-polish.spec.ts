@@ -149,10 +149,12 @@ test("collection cards filter on click, keyboard and reduced motion; Home stays 
   await page.locator("#close-upload").click();
   for (const name of ["Coursework", "Research"]) {
     if (!(await page.locator("#new-category").isVisible()))
-      await page.locator("#home-filter").click();
+      await page.locator("#collections-filter").click();
     await page.locator("#new-category").click();
     await page.locator("#category-name").fill(name);
     await page.locator("#save-category").click();
+    if (await page.locator("body.collections-page").count())
+      await page.locator("#home-filter").click();
     await expect(page.locator("#category-dialog")).not.toBeVisible();
   }
   await expect(page.locator("#library-files")).toBeEnabled();
@@ -238,10 +240,12 @@ test("card collection picker saves without opening a document and supports undo 
   await page.locator("#auto-organize").uncheck();
   await page.locator("#close-upload").click();
   if (!(await page.locator("#new-category").isVisible()))
-    await page.locator("#home-filter").click();
+    await page.locator("#collections-filter").click();
   await page.locator("#new-category").click();
   await page.locator("#category-name").fill("Coursework");
   await page.locator("#save-category").click();
+  if (await page.locator("body.collections-page").count())
+    await page.locator("#home-filter").click();
   await expect(page.locator("#category-dialog")).not.toBeVisible();
   await expect(page.locator("#library-files")).toBeEnabled();
   await page.locator("#library-files").setInputFiles({

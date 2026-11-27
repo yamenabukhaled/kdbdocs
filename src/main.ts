@@ -1,3 +1,7 @@
+// Google Sans (SIL Open Font License), bundled: no request to Google at runtime.
+import "@fontsource/google-sans/latin-400.css";
+import "@fontsource/google-sans/latin-500.css";
+import "@fontsource/google-sans/latin-600.css";
 import "./style.css";
 import {
   configureCheck,

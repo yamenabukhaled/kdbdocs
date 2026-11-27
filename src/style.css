@@ -3129,3 +3129,158 @@ body.library-empty #organize-panel {
     padding-block: 8px;
   }
 }
+
+/* ===== UX 5: Google Sans, tighter welcome, subtle motion ===== */
+:root {
+  --font:
+    "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--font);
+}
+
+/* Welcome: steps as one compact numbered row. */
+.welcome-lead {
+  margin-bottom: 24px;
+}
+.welcome-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 22px 0 0;
+}
+.welcome-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 8px 8px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.welcome-steps li::before {
+  margin-bottom: 0;
+}
+@media (max-width: 700px) {
+  .welcome-steps {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Nothing to show yet: hide the Collections row on Home until there are files.
+   All Collections still offers "+ New collection". */
+body.library-empty:not(.collections-page) .home-tools {
+  display: none;
+}
+body.library-empty.collections-page .welcome {
+  display: none;
+}
+
+/* Motion: short, transform/opacity only, never on the file grid or search
+   results. All of it is off under reduced motion. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+body.library-empty .welcome > * {
+  animation: rise-in 520ms var(--ease-out) both;
+}
+body.library-empty .welcome > :nth-child(2) {
+  animation-delay: 60ms;
+}
+body.library-empty .welcome > :nth-child(3) {
+  animation-delay: 120ms;
+}
+body.library-empty .welcome > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.welcome-drop {
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 200ms var(--ease-out);
+}
+.welcome-drop.drag-active {
+  transform: scale(1.01);
+}
+/* Questions, progress and the status line ease in when they appear. */
+.ask-card,
+.organize-progress,
+#find-results:not([hidden]),
+.coming-up:not([hidden]) {
+  animation: rise-in 280ms var(--ease-out) both;
+}
+/* The file view slides in from the side when a file is opened. */
+.document-open .detail-panel {
+  animation: rise-in 240ms var(--ease-out) both;
+}
+/* Dialogs scale up gently on open (CSS @starting-style, Chrome 117+). */
+dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 180ms ease-out,
+    transform 220ms var(--ease-out);
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+dialog[open]::backdrop {
+  animation: fade-in 200ms ease-out both;
+}
+/* Cards lift slightly under the pointer. */
+@media (hover: hover) and (pointer: fine) {
+  .document-grid .document-row {
+    transition:
+      transform 160ms var(--ease-out),
+      box-shadow 160ms ease;
+  }
+  .document-grid .document-row:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px #25372f12;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.library-empty .welcome > *,
+  .ask-card,
+  .organize-progress,
+  #find-results:not([hidden]),
+  .coming-up:not([hidden]),
+  .document-open .detail-panel,
+  dialog[open]::backdrop {
+    animation: none;
+  }
+  dialog[open],
+  .welcome-drop,
+  .document-grid .document-row {
+    transition: none;
+  }
+  .document-grid .document-row:hover,
+  .welcome-drop.drag-active {
+    transform: none;
+  }
+}
