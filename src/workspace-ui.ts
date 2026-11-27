@@ -709,6 +709,7 @@ export function mountWorkspace(root: HTMLElement) {
       row.className = "category-nav-row";
       const card = element("button");
       card.className = "collection-card";
+      card.dataset.tone = toneOf(category.id);
       card.setAttribute(
         "aria-label",
         `Open collection ${category.name}${category.proposed ? " (proposed)" : ""}`,
@@ -891,15 +892,61 @@ export function mountWorkspace(root: HTMLElement) {
             : b.importedAt.localeCompare(a.importedAt),
       );
   }
+  // Each collection keeps one colour (by creation order) on its card and on
+  // its files' cards, so colour means "this is where these files live".
+  function toneOf(categoryId?: string | null) {
+    const index = categoryId
+      ? library.categories.findIndex((c) => c.id === categoryId)
+      : -1;
+    return index < 0 ? "" : String(index % 8);
+  }
   // Home: upcoming dated items the device found (deadlines, bills, trips).
   function renderComingUp() {
     const section = el("coming-up");
-    const items =
-      homeView && !collectionsPage && !topicFilter ? comingUp(library) : [];
-    section.hidden = !items.length;
+    const upcoming =
+      homeView && !collectionsPage && !topicFilter
+        ? comingUp(library, new Date(), 500)
+        : [];
+    section.hidden = !upcoming.length;
+    const range = el<HTMLSelectElement>("coming-up-range");
+    const today = new Date();
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    // Inclusive end date for the chosen range (dates are YYYY-MM-DD strings).
+    const end =
+      range.value === "week"
+        ? iso(
+            new Date(
+              today.getFullYear(),
+              today.getMonth(),
+              today.getDate() + 6,
+            ),
+          )
+        : range.value === "month"
+          ? iso(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+          : range.value === "next-month"
+            ? iso(new Date(today.getFullYear(), today.getMonth() + 2, 0))
+            : "9999-12-31";
+    const start =
+      range.value === "next-month"
+        ? iso(new Date(today.getFullYear(), today.getMonth() + 1, 1))
+        : "";
+    const items = upcoming.filter((i) => i.date >= start && i.date <= end);
     const list = el("coming-up-list");
     list.replaceChildren();
-    const today = new Date();
+    list.hidden = !items.length;
+    const empty = el("coming-up-empty");
+    const later = upcoming.find((i) => i.date > end);
+    empty.hidden = !!items.length;
+    const nothing =
+      {
+        week: "Nothing in the next 7 days.",
+        month: "Nothing else this month.",
+        "next-month": "Nothing next month.",
+      }[range.value] ?? "Nothing coming up.";
+    empty.textContent = later
+      ? `${nothing} Next up: ${later.what}, ${new Date(later.date + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}.`
+      : nothing;
     const dayKey = (d: Date) => d.toDateString();
     const tomorrow = new Date(today);
     tomorrow.setDate(today.getDate() + 1);
@@ -984,8 +1031,17 @@ export function mountWorkspace(root: HTMLElement) {
           .slice(0, 5)
       : visibleDocuments();
     document.body.classList.toggle("home-view", isHome);
-    root.querySelector<HTMLElement>(".home-tools")!.hidden =
-      !isHome && !collectionsPage;
+    const homeTools = root.querySelector<HTMLElement>(".home-tools")!;
+    homeTools.hidden = !isHome && !collectionsPage;
+    // Questions and sorting progress sit under the Collections heading when it
+    // is on screen, otherwise above the file list.
+    const panel = el("organize-panel");
+    const anchor = root.querySelector<HTMLElement>(
+      homeTools.hidden
+        ? ".documents-heading"
+        : ".collection-shelf .nav-heading",
+    )!;
+    if (panel.previousElementSibling !== anchor) anchor.after(panel);
     el("open-upload-context").hidden = isHome || collectionsPage;
     el("library-pagination").hidden = isHome;
     el("home-filter").classList.toggle("active", isHome);
@@ -1038,6 +1094,8 @@ export function mountWorkspace(root: HTMLElement) {
     for (const document of documents.slice(page * 25, page * 25 + 25)) {
       const tile = element("div");
       tile.className = `document-row${selected === document.id ? " selected" : ""}${highlight.has(document.id) ? " just-moved" : ""}`;
+      const tone = toneOf(document.categoryId);
+      if (tone) tile.dataset.tone = tone;
       const row = element("button");
       row.type = "button";
       row.className = "document-open-button";
@@ -2162,6 +2220,26 @@ export function mountWorkspace(root: HTMLElement) {
     });
   el("drop-zone").ondragleave = () =>
     el("drop-zone").classList.remove("drag-active");
+  // Coming up range: a per-browser convenience, so browser storage is enough.
+  {
+    const range = el<HTMLSelectElement>("coming-up-range");
+    try {
+      const saved = localStorage.getItem("kdbdocs.comingUpRange");
+      if (saved && [...range.options].some((o) => o.value === saved))
+        range.value = saved;
+      else range.value = "month";
+    } catch {
+      range.value = "month";
+    }
+    range.onchange = () => {
+      try {
+        localStorage.setItem("kdbdocs.comingUpRange", range.value);
+      } catch {
+        /* storage blocked: the choice lasts until reload */
+      }
+      renderComingUp();
+    };
+  }
   el("welcome-folder").onclick = () =>
     el<HTMLInputElement>("library-folder").click();
   el("welcome-files").onclick = () =>

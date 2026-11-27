@@ -5,6 +5,7 @@ import {
   answerQuestion,
   applyPlan,
   defaultChoices,
+  displayName,
   finalizePlan,
   hasFreshSummary,
   localPlacePrompt,
@@ -465,18 +466,29 @@ export function createOrganizer(ctx: OrganizerContext) {
         documents.map((d) => d.id),
       ).length;
       const noCollections = !filed && !ctx.library().categories.length;
-      lastResult = noCollections
-        ? `Read ${plural(documents.length - failed, "file")} on this device. Nothing was sorted yet: create a collection, or turn on cloud sorting in Settings.`
-        : `Sorted ${plural(filed, "file")}` +
-          (created.size
-            ? ` and made ${plural(created.size, "new collection")} (${[...created].join(", ")})`
-            : "") +
-          "." +
-          (left ? ` ${plural(left, "file")} left unfiled.` : "") +
-          (failed
-            ? ` ${plural(failed, "file")} could not be read on this device.`
-            : "") +
-          (ctx.stopped() ? " Stopped early." : "");
+      // One file: say where it went instead of counting.
+      const only =
+        documents.length === 1 && filed === 1
+          ? ctx.library().documents.find((d) => d.id === documents[0].id)
+          : undefined;
+      const home = only
+        ? ctx.library().categories.find((c) => c.id === only.categoryId)
+        : undefined;
+      lastResult =
+        only && home
+          ? `Sorted “${displayName(only, ctx.library().showFileNames)}” into ${home.name}${created.has(home.name) ? " (new collection)" : ""}.`
+          : noCollections
+            ? `Read ${plural(documents.length - failed, "file")} on this device. Nothing was sorted yet: create a collection, or turn on cloud sorting in Settings.`
+            : `Sorted ${plural(filed, "file")}` +
+              (created.size
+                ? ` and made ${plural(created.size, "new collection")} (${[...created].join(", ")})`
+                : "") +
+              "." +
+              (left ? ` ${plural(left, "file")} left unfiled.` : "") +
+              (failed
+                ? ` ${plural(failed, "file")} could not be read on this device.`
+                : "") +
+              (ctx.stopped() ? " Stopped early." : "");
     } catch (error) {
       if (!signal.aborted)
         say(

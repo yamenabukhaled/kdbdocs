@@ -10,9 +10,10 @@ import {
   runDiagnostic,
 } from "./firebase";
 import { mountWorkspace } from "./workspace-ui";
+import { mountThemeToggle } from "./theme";
 
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
-  <header><a href="#" aria-label="KDBDocs home"><span class="brand-mark" aria-hidden="true">K</span>KDBDocs</a></header>
+  <header><a href="#" aria-label="KDBDocs home">KDBDocs</a></header>
   <main>
   <section id="library"></section>
   <details class="diagnostics" id="diagnostics"><summary>Connection diagnostics</summary><div class="grid"><section class="panel"><h2>Firebase diagnostic</h2><p>Real connectivity checks, using a fixed, non-sensitive prompt.</p>
@@ -25,6 +26,7 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
 const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 mountWorkspace(el("library"));
+mountThemeToggle(el<HTMLButtonElement>("theme-toggle"));
 // Developer tool (App Check debug token, raw model checks): open with ?diagnostics.
 el("diagnostics").hidden = !new URLSearchParams(location.search).has(
   "diagnostics",

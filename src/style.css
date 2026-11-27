@@ -3284,3 +3284,159 @@ dialog[open]::backdrop {
     transform: none;
   }
 }
+
+/* ===== UX 6: compact Coming up, questions under Collections ===== */
+.coming-up-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.coming-up-heading h2 {
+  margin: 0;
+}
+#coming-up-range {
+  width: auto;
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 999px;
+}
+#coming-up-list li {
+  padding: 4px 14px;
+}
+#coming-up-list[hidden],
+#coming-up-empty[hidden] {
+  display: none;
+}
+#coming-up-empty {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.collection-shelf .nav-heading + #organize-panel {
+  margin: 12px 0 16px;
+}
+
+/* ===== UX 6: theme toggle ===== */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  padding: 0;
+}
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.theme-toggle .icon-sun,
+.theme-toggle[aria-pressed="true"] .icon-moon {
+  display: none;
+}
+.theme-toggle[aria-pressed="true"] .icon-sun {
+  display: block;
+}
+@media (max-width: 700px) {
+  .workspace-heading .actions .theme-toggle {
+    width: 36px;
+    padding: 0;
+  }
+}
+
+/* ===== UX 7: one colour per collection, on its card and its files ===== */
+:root {
+  --tone-none: #efeeeb;
+  --tone-0: #e3ebdb; /* sage */
+  --tone-1: #e8e3f1; /* lavender */
+  --tone-2: #f2e6d8; /* sand */
+  --tone-3: #dde9f2; /* sky */
+  --tone-4: #f2e0e3; /* rose */
+  --tone-5: #d9ece7; /* teal */
+  --tone-6: #f0e9d2; /* amber */
+  --tone-7: #e4e7ec; /* slate */
+}
+/* Hand-picked for dark mode: muted, but each hue still reads as itself. */
+:root[data-theme="dark"] {
+  --tone-none: #282828;
+  --tone-0: #2c3b2b;
+  --tone-1: #352f48;
+  --tone-2: #46362a;
+  --tone-3: #253a4c;
+  --tone-4: #472d35;
+  --tone-5: #213f3a;
+  --tone-6: #423a22;
+  --tone-7: #2f343e;
+}
+[data-tone="0"] {
+  --tone: var(--tone-0);
+}
+[data-tone="1"] {
+  --tone: var(--tone-1);
+}
+[data-tone="2"] {
+  --tone: var(--tone-2);
+}
+[data-tone="3"] {
+  --tone: var(--tone-3);
+}
+[data-tone="4"] {
+  --tone: var(--tone-4);
+}
+[data-tone="5"] {
+  --tone: var(--tone-5);
+}
+[data-tone="6"] {
+  --tone: var(--tone-6);
+}
+[data-tone="7"] {
+  --tone: var(--tone-7);
+}
+#category-list .collection-card[data-tone] {
+  background: var(--tone);
+}
+/* Unfiled files stay neutral grey; filed ones take their collection's colour. */
+#document-list.document-grid .document-row {
+  background: var(--tone-none);
+}
+#document-list.document-grid .document-row[data-tone] {
+  background: var(--tone);
+}
+/* Collection pickers line up along the bottom of each row of cards. */
+.document-grid .card-collection-picker {
+  margin-top: auto;
+}
+
+/* Card chips and pickers pick up the card's colour instead of sitting on it
+   as dark pills; the file name stays a neutral grey on every colour. */
+:root[data-theme="dark"] .document-grid .document-row button.topic-chip,
+:root[data-theme="dark"] .document-grid .card-collection-picker {
+  border-color: #ffffff26;
+  background: #ffffff12;
+  color: #dfe6e2;
+}
+:root[data-theme="dark"]
+  .document-grid
+  .document-row
+  button.topic-chip:hover:enabled {
+  background: #ffffff24;
+  border-color: #ffffff40;
+}
+:root[data-theme="dark"] .document-grid .document-path {
+  color: #b3b8b5;
+}
+.document-grid .document-row[data-tone] button.topic-chip,
+.document-grid .document-row[data-tone] .card-collection-picker {
+  border-color: #25372f1f;
+}
+:root[data-theme="dark"] .document-grid .file-type {
+  background: #ffffff12;
+  color: #dfe6e2;
+}

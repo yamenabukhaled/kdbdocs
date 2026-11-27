@@ -199,7 +199,8 @@ test("import → device summaries → one-time consent → filed immediately →
       buffer: Buffer.from("BODYMARK-FOUR more lecture notes"),
     },
   ]);
-  await expect(panel).toContainText("Sorted 1 file.");
+  // A single file names where it went.
+  await expect(panel).toContainText(/Sorted “.+” into Coursework./);
   expect(cloudBodies).toHaveLength(2);
   expect(cloudBodies[1]).toContain("Graph theory papers are for class");
   await expect(card("later.md")).toHaveText("Coursework");

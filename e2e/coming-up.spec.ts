@@ -70,6 +70,11 @@ test("Coming up lists upcoming items, hides past ones, dismiss persists, re-read
 
   const list = page.locator("#coming-up-list li");
   await expect(page.locator("#coming-up")).toBeVisible();
+  // The range menu narrows the list; "Next 7 days" leaves out the flight.
+  const range = page.locator("#coming-up-range");
+  await range.selectOption("week");
+  await expect(list).toHaveCount(1);
+  await range.selectOption("all");
   await expect(list).toHaveCount(2);
   await expect(list.nth(0)).toContainText("Electricity bill due");
   await expect(list.nth(0)).toContainText("invoice.md");
