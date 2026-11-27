@@ -108,7 +108,7 @@ test("cancelling during App Check acquisition prevents the plan request", async 
     page
       .getByRole("combobox", { name: "Collection for one.txt", exact: true })
       .locator("option:checked"),
-  ).toHaveText("Unassigned");
+  ).toHaveText("Unfiled");
 });
 
 test("turning on workspace Local only in another tab during App Check blocks the request", async ({
@@ -152,7 +152,7 @@ test("turning on workspace Local only in another tab during App Check blocks the
   await other.locator("#open-settings").click();
   await other.locator("#global-private").check();
   await expect(other.locator("#workspace-message")).toContainText(
-    "Workspace policy saved",
+    "Everything stays on this device",
   );
   await page.waitForTimeout(3500);
   expect(dispatched).toBe(0);

@@ -793,7 +793,7 @@ export function mountWorkspace(root: HTMLElement) {
       if (id === "collection-filter")
         select.append(
           new Option("All documents", "all"),
-          new Option("Unassigned", "unassigned"),
+          new Option("Unfiled", "unassigned"),
         );
       library.categories.forEach((category) =>
         select.add(new Option(category.name, category.id)),
@@ -1056,7 +1056,7 @@ export function mountWorkspace(root: HTMLElement) {
         fileKind(document.name) === "unsupported"
           ? "Unsupported file type · manual only"
           : document.analysisState === "confirmed"
-            ? `Confirmed · ${category?.name ?? "Unassigned"}`
+            ? `Confirmed · ${category?.name ?? "Unfiled"}`
             : document.analysisState === "review"
               ? `Proposed · ${library.categories.find((c) => c.id === document.suggestion?.categoryId)?.name ?? "Needs your intent"}`
               : document.analysisState === "skipped"
@@ -1087,13 +1087,14 @@ export function mountWorkspace(root: HTMLElement) {
       fileType.className = "file-type";
       const status = element("span", state);
       status.className = "sr-only";
-      // Only flag the exception: files that never leave this device.
-      const privacyTag = element(
-        "small",
-        isLocalOnly(library, document) ? "Private" : "",
-      );
+      // Only flag the exception: a file kept private on its own (or by its
+      // collection). When the whole library is local-only, every card would say
+      // it, so none do.
+      const privateFile =
+        !library.globalLocalOnly && isLocalOnly(library, document);
+      const privacyTag = element("small", privateFile ? "Private" : "");
       privacyTag.className = "privacy-tag";
-      privacyTag.hidden = !isLocalOnly(library, document);
+      privacyTag.hidden = !privateFile;
       privacyTag.title = "Stays on this device; never sent for cloud sorting";
       row.append(
         fileType,
@@ -1121,7 +1122,7 @@ export function mountWorkspace(root: HTMLElement) {
         "aria-label",
         `Collection for ${document.name}`,
       );
-      collectionPicker.add(new Option("Unassigned", ""));
+      collectionPicker.add(new Option("Unfiled", ""));
       library.categories.forEach((c) =>
         collectionPicker.add(
           new Option(`${c.name}${c.proposed ? " (proposed)" : ""}`, c.id),
@@ -1153,7 +1154,7 @@ export function mountWorkspace(root: HTMLElement) {
       };
       tile.append(row);
       if (document.summary?.topics.length)
-        tile.append(topicChips(document.summary.topics, 3));
+        tile.append(topicChips(document.summary.topics, 2));
       tile.append(collectionPicker);
       list.append(tile);
     }
@@ -1241,7 +1242,7 @@ export function mountWorkspace(root: HTMLElement) {
     const assignment = element("label", "Collection");
     const select = element("select");
     select.setAttribute("aria-label", `Collection of ${document.name}`);
-    select.add(new Option("Unassigned", ""));
+    select.add(new Option("Unfiled", ""));
     library.categories.forEach((category) =>
       select.add(new Option(category.name, category.id)),
     );
@@ -1598,14 +1599,15 @@ export function mountWorkspace(root: HTMLElement) {
     modal("settings-dialog").showModal();
     void storageInfo();
   };
-  el<HTMLInputElement>("global-private").onchange = (event) =>
+  el<HTMLInputElement>("global-private").onchange = (event) => {
+    const on = (event.target as HTMLInputElement).checked;
     void mutate(
-      (current) => ({
-        ...invalidate(current),
-        globalLocalOnly: (event.target as HTMLInputElement).checked,
-      }),
-      "Workspace policy saved. No cloud request authorized.",
+      (current) => ({ ...invalidate(current), globalLocalOnly: on }),
+      on
+        ? "Everything stays on this device. Nothing will be sent."
+        : "Saved. Cloud sorting still needs your OK before anything is sent.",
     );
+  };
   el<HTMLInputElement>("show-file-names").onchange = (event) => {
     const on = (event.target as HTMLInputElement).checked;
     void mutate(

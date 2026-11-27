@@ -3092,3 +3092,40 @@ body.library-empty #organize-panel {
     max-width: none;
   }
 }
+
+/* ===== UX: calmer file cards ===== */
+/* The collection picker reads as a small label you can click, not a form field. */
+.card-collection-picker {
+  width: auto;
+  max-width: calc(100% - 32px);
+  min-height: 0;
+  margin: 2px 16px 16px;
+  padding: 5px 28px 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-color: #ffffffb3;
+  color: #2f4532;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  justify-self: start;
+  align-self: flex-start;
+}
+.card-collection-picker:hover {
+  border-color: #b9c7b2;
+}
+.card-collection-picker:focus-visible {
+  border-color: var(--accent);
+}
+.document-grid .document-row .file-type {
+  font-size: 10px;
+  padding: 4px 8px;
+}
+.document-row > .topic-chips {
+  padding-bottom: 6px;
+}
+@media (pointer: coarse) {
+  .card-collection-picker {
+    padding-block: 8px;
+  }
+}
