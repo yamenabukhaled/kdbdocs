@@ -54,7 +54,7 @@ test("empty library, category editor, selected document and settings pass automa
     buffer: Buffer.from("Synthetic assigned reading for accessibility checks."),
   });
   await expect(page.locator("#workspace-message")).toContainText(
-    "documents saved",
+    "saved locally",
   );
   await scan("selected");
   await page.locator("#open-settings").click();
@@ -108,7 +108,7 @@ test("encrypted PDFs stay manual with a specific unlock-copy error", async ({
     .locator("#library-files")
     .setInputFiles({ name: "locked.pdf", mimeType: "application/pdf", buffer });
   await expect(page.locator("#workspace-message")).toContainText(
-    "documents saved",
+    "saved locally",
   );
   await expect(page.locator("#document-detail")).toContainText(
     "Password-protected PDF",

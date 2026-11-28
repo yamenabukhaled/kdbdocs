@@ -21,14 +21,16 @@ import {
 export const diagnosticPrompt =
   "Reply with one short sentence: a document organizer keeps files in collections.";
 // Firebase web config comes from .env.local (see .env.example); nothing is hard-coded.
-const env = (import.meta as ImportMeta & { env: Record<string, string> }).env;
+// Read each value as import.meta.env.NAME so Vite inlines only these values,
+// never the whole env object (which would carry dev-only secrets into a build).
 const config = {
-  apiKey: env.VITE_FIREBASE_API_KEY,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: env.VITE_FIREBASE_APP_ID,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY as string,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN as string,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID as string,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET as string,
+  messagingSenderId: import.meta.env
+    .VITE_FIREBASE_MESSAGING_SENDER_ID as string,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID as string,
 };
 export const firebaseProjectId = config.projectId ?? "";
 let app: ReturnType<typeof initializeApp> | undefined;
@@ -174,7 +176,7 @@ function abortable<T>(pending: Promise<T>, signal?: AbortSignal): Promise<T> {
       .finally(() => signal.removeEventListener("abort", cancel));
   });
 }
-function assertDeviceApi() {
+export function assertDeviceApi() {
   const api = (
     globalThis as unknown as {
       LanguageModel?: { availability?: unknown; create?: unknown };
@@ -297,27 +299,27 @@ export async function inferCloudPlan(
   };
 }
 export async function configureCheck() {
-  const env = (
-    import.meta as ImportMeta & { env: Record<string, string | boolean> }
-  ).env;
-  const debug =
-    env.DEV &&
-    env.VITE_APPCHECK_DEBUG === "true" &&
-    ["localhost", "127.0.0.1"].includes(location.hostname);
-  if (!check) {
-    if (!env.VITE_APPCHECK_SITE_KEY && !debug)
-      throw new Error("Configure App Check in .env.local first; see README.");
-    // A fixed token from .env.local survives cleared storage and incognito;
-    // without one, the SDK makes a new random token per browser storage.
-    if (debug)
+  const siteKey = String(import.meta.env.VITE_APPCHECK_SITE_KEY || "");
+  // Debug attestation exists only in the dev server: in a production build
+  // this whole branch, including the token, is removed.
+  let debug = false;
+  if (import.meta.env.DEV) {
+    debug =
+      import.meta.env.VITE_APPCHECK_DEBUG === "true" &&
+      ["localhost", "127.0.0.1"].includes(location.hostname);
+    // A fixed token (.env.development.local) survives cleared storage and
+    // incognito; without one, the SDK makes a new random token per browser.
+    if (debug && !check)
       (
         self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string | boolean }
       ).FIREBASE_APPCHECK_DEBUG_TOKEN =
-        String(env.VITE_APPCHECK_DEBUG_TOKEN || "") || true;
+        String(import.meta.env.VITE_APPCHECK_DEBUG_TOKEN || "") || true;
+  }
+  if (!check) {
+    if (!siteKey && !debug)
+      throw new Error("Configure App Check in .env.local first; see README.");
     check = initializeAppCheck(cloudFirebaseApp(), {
-      provider: new ReCaptchaEnterpriseProvider(
-        String(env.VITE_APPCHECK_SITE_KEY || "debug-only"),
-      ),
+      provider: new ReCaptchaEnterpriseProvider(siteKey || "debug-only"),
       isTokenAutoRefreshEnabled: false,
     });
   }

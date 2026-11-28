@@ -66,6 +66,8 @@ export type DocumentMeta = Omit<DocumentRecord, "text"> & {
   summary?: FileSummary;
   /** Collections the user rejected for this file in a plan; not suggested again. */
   rejectedCategoryIds?: string[];
+  /** Shown first when its collection is open. */
+  pinned?: boolean;
 };
 export type FileSummary = {
   text: string;
@@ -175,6 +177,8 @@ export type Library = {
   preferences?: Preference[];
   /** Explicit one-time yes to cloud sorting of device summaries. */
   cloudSorting?: boolean;
+  /** The person chose device-only sorting; don't ask again (Settings can turn cloud on). */
+  cloudDeclined?: boolean;
   /** Show original file names instead of device-written titles. */
   showFileNames?: boolean;
   /** "Coming up" items the person dismissed (document|date|what). */

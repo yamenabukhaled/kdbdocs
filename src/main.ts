@@ -13,7 +13,7 @@ import { mountWorkspace } from "./workspace-ui";
 import { mountThemeToggle } from "./theme";
 
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
-  <header><a href="#" aria-label="KDBDocs home">KDBDocs</a></header>
+  <header><a href="#" id="brand-home" aria-label="KDBDocs home">KDBDocs</a></header>
   <main>
   <section id="library"></section>
   <details class="diagnostics" id="diagnostics"><summary>Connection diagnostics</summary><div class="grid"><section class="panel"><h2>Firebase diagnostic</h2><p>Real connectivity checks, using a fixed, non-sensitive prompt.</p>
@@ -27,6 +27,12 @@ const el = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 mountWorkspace(el("library"));
 mountThemeToggle(el<HTMLButtonElement>("theme-toggle"));
+// The KDBDocs title goes Home, like most sites.
+el("brand-home").onclick = (event) => {
+  event.preventDefault();
+  el("home-filter").click();
+  window.scrollTo({ top: 0 });
+};
 // Developer tool (App Check debug token, raw model checks): open with ?diagnostics.
 el("diagnostics").hidden = !new URLSearchParams(location.search).has(
   "diagnostics",

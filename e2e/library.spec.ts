@@ -68,7 +68,7 @@ async function textFile(
     .locator("#library-files")
     .setInputFiles({ name, mimeType: "text/plain", buffer: Buffer.from(text) });
   await expect(page.locator("#workspace-message")).toContainText(
-    "documents saved locally",
+    "saved locally",
   );
   await expect(page.locator("#document-detail h2")).toHaveText(name);
 }

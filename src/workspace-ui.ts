@@ -193,6 +193,35 @@ export function mountWorkspace(root: HTMLElement) {
     }
     return row;
   }
+  // Pin a filed document to the top of its collection.
+  function pinButton(document: DocumentMeta) {
+    const collection =
+      library.categories.find((c) => c.id === document.categoryId)?.name ??
+      "its collection";
+    const pinned = !!document.pinned;
+    const pin = element("button");
+    pin.type = "button";
+    pin.className = `pin-button${pinned ? " pinned" : ""}`;
+    pin.setAttribute("aria-pressed", String(pinned));
+    pin.setAttribute(
+      "aria-label",
+      `${pinned ? "Unpin" : "Pin"} ${shownName(document)} ${pinned ? "from" : "to"} the top of ${collection}`,
+    );
+    pin.title = pinned ? "Unpin" : `Pin to the top of ${collection}`;
+    pin.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6-3 1-4 4 1 4-2 2-4-4-5 5v-1l4-5-4-4 2-2 4 1 4-4z"/></svg>';
+    pin.onclick = () =>
+      void mutate(
+        (current) => ({
+          ...current,
+          documents: current.documents.map((d) =>
+            d.id === document.id ? { ...d, pinned: !pinned } : d,
+          ),
+        }),
+        pinned ? "Unpinned." : `Pinned to the top of ${collection}.`,
+      );
+    return pin;
+  }
   // Files the person just moved themselves get a brief highlight on their card.
   const justMoved = new Set<string>();
   // "Ask about this file" state for the open file (on-device only).
@@ -890,6 +919,12 @@ export function mountWorkspace(root: HTMLElement) {
             ? (searchHits.get(b.id)?.score ?? 0) -
               (searchHits.get(a.id)?.score ?? 0)
             : b.importedAt.localeCompare(a.importedAt),
+      )
+      .sort((a, b) =>
+        // Inside a collection, pinned files come first (sort is stable).
+        category === "all" || category === "unassigned"
+          ? 0
+          : Number(!!b.pinned) - Number(!!a.pinned),
       );
   }
   // Each collection keeps one colour (by creation order) on its card and on
@@ -1214,6 +1249,7 @@ export function mountWorkspace(root: HTMLElement) {
       if (document.summary?.topics.length)
         tile.append(topicChips(document.summary.topics, 2));
       tile.append(collectionPicker);
+      if (document.categoryId) tile.append(pinButton(document));
       list.append(tile);
     }
     if (focusedLabel)
@@ -1679,11 +1715,12 @@ export function mountWorkspace(root: HTMLElement) {
       (current) => ({
         ...current,
         cloudSorting: on,
+        cloudDeclined: !on,
         globalLocalOnly: on ? false : current.globalLocalOnly,
       }),
       on
         ? "Cloud sorting is on. Files that look personal stay on this device."
-        : "Cloud sorting is off. Nothing is sent; the next sort will ask first.",
+        : "Cloud sorting is off. Files are sorted on this device only.",
     );
   };
   el("undo-workspace").onclick = async () => {
@@ -1962,7 +1999,7 @@ export function mountWorkspace(root: HTMLElement) {
         return;
       }
       say(
-        `${parts.length} documents saved locally. ${duplicates ? `${duplicates} match saved content; intent was not copied. ` : ""}${automatic ? "Reading files on this device for planning…" : "Ready to file by hand or organize later."}`,
+        `${parts.length} ${parts.length === 1 ? "document" : "documents"} saved locally. ${duplicates ? `${duplicates} match saved content; intent was not copied. ` : ""}${automatic ? "Reading files on this device for planning…" : "Ready to file by hand or organize later."}`,
       );
       if (parts[0] && !automatic) void selectDocument(parts[0].meta.id);
       if (automatic && parts.length) {

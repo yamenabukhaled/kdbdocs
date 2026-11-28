@@ -3440,3 +3440,108 @@ dialog[open]::backdrop {
   background: #ffffff12;
   color: #dfe6e2;
 }
+
+/* Welcome steps: a quiet one-line caption, not pills that look clickable. */
+.welcome-steps {
+  gap: 0;
+  margin: 18px 0 0;
+}
+.welcome-steps li {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.welcome-steps li::before {
+  content: none;
+}
+.welcome-steps li + li::before {
+  content: "·";
+  display: inline;
+  width: auto;
+  height: auto;
+  margin: 0 10px;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+  font-size: inherit;
+}
+@media (max-width: 700px) {
+  .welcome-steps {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* Sorting panel parts are layout-transparent wrappers. */
+.organize-part {
+  display: contents;
+}
+/* The cloud question reads as a short card, not a page-wide line. */
+.consent-card {
+  max-width: 720px;
+}
+.consent-card .note {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.consent-card .ask-options {
+  margin-top: 12px;
+}
+
+/* Pin: top-right of a filed card. Shown on hover/focus, always when pinned
+   or on touch screens. */
+#document-list .document-row {
+  position: relative;
+}
+.pin-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.pin-button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.pin-button:hover:enabled {
+  background: #ffffff8c;
+  border-color: #25372f1f;
+}
+.pin-button.pinned {
+  color: var(--accent);
+}
+.pin-button.pinned svg {
+  fill: currentColor;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pin-button:not(.pinned) {
+    opacity: 0;
+    transition: opacity 120ms ease;
+  }
+  .document-row:hover .pin-button,
+  .pin-button:focus-visible {
+    opacity: 1;
+  }
+}
+#document-list:not(.document-grid) .pin-button {
+  position: static;
+  align-self: center;
+  margin-right: 8px;
+}

@@ -19,7 +19,12 @@ import {
   validateSummary,
 } from "./plan";
 import { excerptRanges } from "./analysis";
-import { inferCloudPlan, inferLocal, initializeLocal } from "./firebase";
+import {
+  assertDeviceApi,
+  inferCloudPlan,
+  inferLocal,
+  initializeLocal,
+} from "./firebase";
 import type {
   Body,
   DocumentMeta,
@@ -186,7 +191,8 @@ export function createOrganizer(ctx: OrganizerContext) {
     const library = ctx.library();
     if (library.cloudSorting) return Promise.resolve(!library.globalLocalOnly);
     // Asked once; the workspace Local only switch afterwards means device only.
-    if (deviceOnlyThisRun) return Promise.resolve(false);
+    if (deviceOnlyThisRun || library.cloudDeclined)
+      return Promise.resolve(false);
     render();
     return new Promise((resolve) => {
       resolveConsent = resolve;
@@ -208,6 +214,7 @@ export function createOrganizer(ctx: OrganizerContext) {
       (current) => ({
         ...current,
         cloudSorting: true,
+        cloudDeclined: false,
         globalLocalOnly: false,
       }),
       "Cloud sorting is on. Files flagged as personal stay on this device. You can turn it off in Settings.",
@@ -226,6 +233,14 @@ export function createOrganizer(ctx: OrganizerContext) {
     resolveConsent?.(false);
     resolveConsent = null;
     render();
+    // Remember the choice so later drops aren't interrupted; Settings can
+    // turn cloud sorting on.
+    void ctx.mutate(
+      (current) => ({ ...current, cloudDeclined: true }),
+      "Sorting on this device only. You can turn on cloud help in Settings.",
+      [],
+      false,
+    );
   }
 
   // ---------- Placement ----------
@@ -420,16 +435,29 @@ export function createOrganizer(ctx: OrganizerContext) {
         );
         return;
       }
+      const unavailable = (error: unknown) =>
+        say(
+          `The on-device model is unavailable, so files could not be read for sorting. They stay saved; you can file them by hand. ${error instanceof Error ? error.message : ""}`,
+          true,
+        );
+      // Nothing can run without the on-device model, so check that first
+      // (a quick check, no download), then settle the cloud question, so
+      // reading and sorting run without stopping halfway to ask.
+      try {
+        assertDeviceApi();
+      } catch (error) {
+        unavailable(error);
+        return;
+      }
+      await waitForConsent(signal);
+      if (signal.aborted) return;
       progress =
         "Preparing the on-device model. The first run can take a few minutes.";
       render();
       try {
         await (warm ?? initializeLocal(() => undefined, signal, "summary"));
       } catch (error) {
-        say(
-          `The on-device model is unavailable, so files could not be read for sorting. They stay saved; you can file them by hand. ${error instanceof Error ? error.message : ""}`,
-          true,
-        );
+        unavailable(error);
         return;
       }
       for (let start = 0; start < documents.length; start += BATCH) {
@@ -574,39 +602,85 @@ export function createOrganizer(ctx: OrganizerContext) {
       );
   }
 
-  function render() {
+  // The panel has three parts, each rebuilt only when its content changes,
+  // so progress ticks don't recreate (and re-animate) the cards below.
+  const shown = { consent: "", status: "", questions: "" };
+  function part(name: keyof typeof shown) {
     const panel = el("organize-panel");
-    panel.replaceChildren();
-    const library = ctx.library();
-    if (resolveConsent) {
-      const card = node("div", undefined, "ask-card");
-      card.append(
-        node("p", "Sort these files with cloud help?", "ask-title"),
-        node(
-          "p",
-          `Your device writes a short summary of each file. Only those summaries, file names and folder names are sent to a Gemini model in the cloud to choose collections. Document text is never sent, and files that look personal stay on this device. On the free tier, Google may use what's sent to improve its products. You'll only be asked once; turn it off any time in Settings.`,
-          "note",
-        ),
+    let slot = panel.querySelector<HTMLElement>(
+      `:scope > [data-part="${name}"]`,
+    );
+    if (!slot) {
+      slot = node("div", undefined, "organize-part");
+      slot.dataset.part = name;
+      const order = ["consent", "status", "questions"];
+      const next = [...panel.children].find(
+        (child) =>
+          order.indexOf((child as HTMLElement).dataset.part ?? "") >
+          order.indexOf(name),
       );
-      const actions = node("div", undefined, "ask-options");
-      const allow = node("button", "Allow cloud sorting");
-      allow.type = "button";
-      allow.onclick = () => void allowCloud();
-      const local = node(
-        "button",
-        "Keep everything on this device",
-        "secondary",
-      );
-      local.type = "button";
-      local.onclick = keepLocal;
-      actions.append(allow, local);
-      card.append(actions);
-      panel.append(card);
+      panel.insertBefore(slot, next ?? null);
     }
+    return slot;
+  }
+
+  function renderConsent() {
+    const key = resolveConsent ? "ask" : "";
+    if (key === shown.consent) return;
+    shown.consent = key;
+    const slot = part("consent");
+    slot.replaceChildren();
+    if (!resolveConsent) return;
+    const card = node("div", undefined, "ask-card consent-card");
+    card.append(
+      node("p", "Sort these files with cloud help?", "ask-title"),
+      node(
+        "p",
+        "Your device writes a short summary of each file. Only those summaries and the file and folder names go to Gemini to choose collections. Document text is never sent, and files that look personal stay here.",
+        "note",
+      ),
+      node(
+        "p",
+        "On the free tier, Google may use what's sent to improve its products. You can change this any time in Settings.",
+        "note",
+      ),
+    );
+    const actions = node("div", undefined, "ask-options");
+    const allow = node("button", "Allow cloud sorting");
+    allow.type = "button";
+    allow.onclick = () => void allowCloud();
+    const local = node("button", "Keep everything on this device", "secondary");
+    local.type = "button";
+    local.onclick = keepLocal;
+    actions.append(allow, local);
+    card.append(actions);
+    slot.append(card);
+  }
+
+  function renderStatus() {
+    const key = progress
+      ? `p:${progress}`
+      : lastResult
+        ? `r:${lastResult}`
+        : "";
+    if (key === shown.status) return;
+    const slot = part("status");
+    const wasProgress = shown.status.startsWith("p:");
+    shown.status = key;
+    // Progress text changes in place; the row itself stays put.
+    const text = slot.querySelector<HTMLElement>(".organize-progress-text");
+    if (progress && wasProgress && text) {
+      text.textContent = progress;
+      return;
+    }
+    slot.replaceChildren();
     if (progress) {
       const row = node("div", undefined, "organize-progress");
-      row.append(node("span", undefined, "spinner"), node("span", progress));
-      panel.append(row);
+      row.append(
+        node("span", undefined, "spinner"),
+        node("span", progress, "organize-progress-text"),
+      );
+      slot.append(row);
     } else if (lastResult) {
       const row = node("div", undefined, "organize-progress");
       row.append(node("span", lastResult));
@@ -617,15 +691,33 @@ export function createOrganizer(ctx: OrganizerContext) {
         render();
       };
       row.append(dismiss);
-      panel.append(row);
+      slot.append(row);
     }
+  }
+
+  function renderQuestions(library: Library, names: Map<string, string>) {
     const docs = new Map(library.documents.map((d) => [d.id, d]));
-    const names = new Map(library.categories.map((c) => [c.id, c.name]));
-    for (const question of library.pendingQuestions ?? []) {
-      const files = question.documentIds
-        .map((id) => docs.get(id))
-        .filter((d): d is DocumentMeta => !!d);
-      if (!files.length) continue;
+    const cards = (library.pendingQuestions ?? [])
+      .map((question) => ({
+        question,
+        files: question.documentIds
+          .map((id) => docs.get(id))
+          .filter((d): d is DocumentMeta => !!d),
+      }))
+      .filter((q) => q.files.length);
+    const key =
+      JSON.stringify(
+        cards.map(({ question, files }) => [
+          question.id,
+          files.map((d) => [d.name, d.categoryId]),
+          question.options.map((o) => o.collectionId ?? o.newCollection?.name),
+        ]),
+      ) + JSON.stringify([...names]);
+    if (key === shown.questions) return;
+    shown.questions = key;
+    const slot = part("questions");
+    slot.replaceChildren();
+    for (const { question, files } of cards) {
       const card = node("div", undefined, "ask-card");
       card.append(node("p", question.question, "ask-title"));
       card.append(
@@ -651,7 +743,6 @@ export function createOrganizer(ctx: OrganizerContext) {
         );
         button.title = option.label;
         button.type = "button";
-        button.disabled = !ready();
         button.onclick = () => void answer(question.id, index);
         options.append(button);
       });
@@ -660,9 +751,20 @@ export function createOrganizer(ctx: OrganizerContext) {
       skip.onclick = () => void answer(question.id, null);
       options.append(skip);
       card.append(options);
-      panel.append(card);
+      slot.append(card);
     }
-    panel.hidden = !panel.childElementCount;
+  }
+
+  function render() {
+    const panel = el("organize-panel");
+    const library = ctx.library();
+    const names = new Map(library.categories.map((c) => [c.id, c.name]));
+    renderConsent();
+    renderStatus();
+    renderQuestions(library, names);
+    panel.hidden = ![...panel.children].some(
+      (child) => child.childElementCount,
+    );
     renderPreferences(library, names);
   }
 
@@ -705,8 +807,6 @@ export function createOrganizer(ctx: OrganizerContext) {
       list.append(item);
     }
   }
-  const ready = () => true;
-
   /**
    * Called from the workspace's protectControls(), which resets every control's
    * disabled state; re-apply this flow's own rules on top.

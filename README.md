@@ -2,6 +2,8 @@
 
 **Drop a folder of mixed files and get them sorted into sensible collections, without uploading your documents.**
 
+**Try it:** https://kdbdoc-7000d.web.app — open it in desktop Chrome with built-in AI (Gemini Nano) available. Try the sample files in [`pilot/demo-corpus`](pilot/demo-corpus).
+
 Downloads, coursework, work files, a CV, receipts and hobby projects tend to pile up in one place. Sorting them by hand is tedious, and the obvious AI fix of uploading everything to a cloud model isn't something you want to do with personal files.
 
 KDBDocs splits the work between **Gemini Nano in Chrome** and **Gemini in the cloud**, both through **Firebase AI Logic**:
@@ -88,7 +90,7 @@ On Windows PowerShell, use `npm.cmd` instead of `npm`.
 `.env.local`:
 
 - the `VITE_FIREBASE_*` values come from Firebase console → Project settings → Your apps;
-- for local development, set `VITE_APPCHECK_DEBUG=true`. Open http://127.0.0.1:5174/?diagnostics, expand **Connection diagnostics → Check App Check**, then register the debug token it prints in the Firebase console. To keep one token across cleared storage and incognito windows, set `VITE_APPCHECK_DEBUG_TOKEN` to a UUID and register that instead;
+- for local development, set `VITE_APPCHECK_DEBUG=true` in `.env.development.local` (loaded only by the dev server, so it never reaches a build). Open http://127.0.0.1:5174/?diagnostics, expand **Connection diagnostics → Check App Check**, then register the debug token it prints in the Firebase console. To keep one token across cleared storage and incognito windows, set `VITE_APPCHECK_DEBUG_TOKEN` to a UUID and register that instead;
 - for a hosted build, set `VITE_APPCHECK_SITE_KEY` to your reCAPTCHA Enterprise key instead.
 
 **Try it:** upload the folder `pilot/demo-corpus/`. It holds 23 made-up files (coursework, independent reading, an internship, a hobby script, personal files, and a CV with fake contact details that should stay on the device). The expected result is in `pilot/demo-corpus-EXPECTED.md`.

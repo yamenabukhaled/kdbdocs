@@ -8,3 +8,7 @@ playwright-report/
 .firebaserc
 .firebase/
 validation/
+
+# Firebase CLI logs
+firebase-debug.log
+*-debug.log
