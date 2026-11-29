@@ -135,22 +135,18 @@
         <button id="save-folders" class="secondary" hidden>
           Save as folders…
         </button>
-        <button
-          id="new-category"
-          class="icon-button"
-          aria-label="Add collection"
-        >
-          + New collection
-        </button>
+        <section id="drop-zone" aria-label="Drop documents" tabindex="0">
+          <button id="open-upload" aria-label="Upload Files/Folder">
+            <span aria-hidden="true">+</span>Upload
+          </button>
+        </section>
       </div>
     </div>
     <div class="collection-deck">
       <div id="category-list"></div>
-      <section id="drop-zone" aria-label="Drop documents" tabindex="0">
-        <button id="open-upload" aria-label="Upload Files/Folder">
-          <span aria-hidden="true">+</span>Upload Files/Folder
-        </button>
-      </section>
+      <button id="new-category" class="icon-button" aria-label="Add collection">
+        + New collection
+      </button>
     </div>
   </section>
 </div>
@@ -342,55 +338,107 @@
       ×
     </button>
   </div>
-  <h3>Sorting</h3>
-  <label class="check-label"
-    ><input id="cloud-sorting" class="switch" type="checkbox" /> Sort with cloud
-    help</label
-  >
-  <p class="note">
-    Sends summaries written on this device, plus file and folder names, to
-    choose collections. Document text is never sent, and files that look
-    personal stay here.
-  </p>
-  <label class="check-label"
-    ><input id="global-private" class="switch" type="checkbox" checked /> Keep
-    everything on this device</label
-  >
-  <p class="note">While this is on, nothing is sent anywhere.</p>
-  <label class="check-label"
-    ><input id="show-file-names" class="switch" type="checkbox" /> Show original
-    file names instead of titles</label
-  >
-  <p class="note">
-    Titles are written on this device to make vague names like "notes.txt"
-    clearer. Your files are never renamed.
-  </p>
-  <h3>What KDBDocs has learned</h3>
-  <p class="note">
-    Saved from your answers to sorting questions and sent with later sorts.
-  </p>
-  <ul id="preference-list" class="preference-list"></ul>
-  <h3>Your library</h3>
-  <p class="note">
-    Everything is stored in this browser. Your original files are never changed.
-  </p>
-  <div class="actions">
-    <button id="export-backup" class="secondary">Export backup</button
-    ><label class="file-action"
-      >Restore a backup<input
-        id="restore-file"
-        type="file"
-        accept=".json,application/json" /></label
-    ><button id="clear-imports" class="secondary">Clear imported files</button>
+  <div class="settings-tabs" role="tablist" aria-label="Settings sections">
+    <button
+      id="settings-tab-sorting"
+      type="button"
+      role="tab"
+      aria-selected="true"
+      aria-controls="settings-panel-sorting"
+    >
+      Sorting</button
+    ><button
+      id="settings-tab-learned"
+      type="button"
+      role="tab"
+      aria-selected="false"
+      aria-controls="settings-panel-learned"
+      tabindex="-1"
+    >
+      Learned</button
+    ><button
+      id="settings-tab-library"
+      type="button"
+      role="tab"
+      aria-selected="false"
+      aria-controls="settings-panel-library"
+      tabindex="-1"
+    >
+      Library
+    </button>
   </div>
-  <button id="reread-files" class="secondary">
-    Re-read files on this device
-  </button>
-  <p class="note">
-    Reads every file again on this device to refresh summaries, topics and
-    dates. Collections don't change. Nothing is sent.
-  </p>
-  <p id="storage-info" class="note"></p>
+  <section
+    id="settings-panel-sorting"
+    class="settings-panel"
+    role="tabpanel"
+    aria-labelledby="settings-tab-sorting"
+  >
+    <label class="check-label"
+      ><input id="cloud-sorting" class="switch" type="checkbox" /> Sort with
+      cloud help</label
+    >
+    <p class="note">
+      Sends summaries written on this device, plus file and folder names, to
+      choose collections. Document text is never sent, and files that look
+      personal stay here.
+    </p>
+    <label class="check-label"
+      ><input id="global-private" class="switch" type="checkbox" checked /> Keep
+      everything on this device</label
+    >
+    <p class="note">While this is on, nothing is sent anywhere.</p>
+    <label class="check-label"
+      ><input id="show-file-names" class="switch" type="checkbox" /> Show
+      original file names instead of titles</label
+    >
+    <p class="note">
+      Titles are written on this device to make vague names like "notes.txt"
+      clearer. Your files are never renamed.
+    </p>
+  </section>
+  <section
+    id="settings-panel-learned"
+    class="settings-panel"
+    role="tabpanel"
+    aria-labelledby="settings-tab-learned"
+    hidden
+  >
+    <p class="note">
+      Saved from your answers to sorting questions and sent with later sorts.
+    </p>
+    <ul id="preference-list" class="preference-list"></ul>
+  </section>
+  <section
+    id="settings-panel-library"
+    class="settings-panel"
+    role="tabpanel"
+    aria-labelledby="settings-tab-library"
+    hidden
+  >
+    <p class="note">
+      Everything is stored in this browser. Your original files are never
+      changed.
+    </p>
+    <div class="actions">
+      <button id="export-backup" class="secondary">Export backup</button
+      ><label class="file-action"
+        >Restore a backup<input
+          id="restore-file"
+          type="file"
+          accept=".json,application/json" /></label
+      ><button id="clear-imports" class="secondary">
+        Clear imported files
+      </button>
+    </div>
+    <button id="reread-files" class="secondary">
+      Re-read files on this device
+    </button>
+    <p class="note">
+      Reads every file again on this device to refresh summaries, topics and
+      dates. Collections don't change. Nothing is sent.
+    </p>
+    <p id="storage-info" class="note"></p>
+  </section>
 </dialog>
 <dialog id="restore-dialog" aria-label="Review restore">
   <div class="dialog-heading">

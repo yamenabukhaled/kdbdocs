@@ -230,6 +230,7 @@ test("backup download, preview and restore round trip into an empty browser", as
     "Decision saved",
   );
   await page.locator("#open-settings").click();
+  await page.locator("#settings-tab-library").click();
   const downloadPromise = page.waitForEvent("download");
   await page.locator("#export-backup").click();
   const download = await downloadPromise;

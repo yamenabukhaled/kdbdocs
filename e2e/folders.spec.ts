@@ -122,6 +122,7 @@ test("native folder picker previews nested files and duplicates, preserves searc
   await expect(page.locator("#confirm-folder")).toBeDisabled();
   await page.locator("#close-folder").click();
   await page.locator("#open-settings").click();
+  await page.locator("#settings-tab-library").click();
   const downloaded = page.waitForEvent("download");
   await page.locator("#export-backup").click();
   const buffer = await readFile((await (await downloaded).path())!);

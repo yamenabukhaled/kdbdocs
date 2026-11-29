@@ -809,6 +809,9 @@ export function createOrganizer(ctx: OrganizerContext) {
     const list = el("preference-list");
     list.replaceChildren();
     const preferences = library.preferences ?? [];
+    el("settings-tab-learned").textContent = preferences.length
+      ? `Learned (${preferences.length})`
+      : "Learned";
     if (!preferences.length) {
       list.append(
         node(

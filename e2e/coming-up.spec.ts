@@ -98,6 +98,7 @@ test("Coming up lists upcoming items, hides past ones, dismiss persists, re-read
 
   // Re-read files runs on the device only.
   await page.locator("#open-settings").click();
+  await page.locator("#settings-tab-library").click();
   await page.locator("#reread-files").click();
   await expect(page.locator("#workspace-message")).toContainText(
     "Re-read 3 files on this device.",

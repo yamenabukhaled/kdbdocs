@@ -70,6 +70,7 @@ test("originals are kept on the device and can be opened, downloaded and restore
 
   // Settings reports the space used by originals.
   await page.locator("#open-settings").click();
+  await page.locator("#settings-tab-library").click();
   await expect(page.locator("#storage-info")).toContainText(
     "of original files kept so you can open them",
   );

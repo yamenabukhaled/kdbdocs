@@ -2281,6 +2281,31 @@ export function mountWorkspace(root: HTMLElement) {
     });
   el("drop-zone").ondragleave = () =>
     el("drop-zone").classList.remove("drag-active");
+  // Settings tabs (Sorting, Learned, Library): click or arrow keys.
+  {
+    const tabs = ["sorting", "learned", "library"].map((id) =>
+      el<HTMLButtonElement>(`settings-tab-${id}`),
+    );
+    const show = (tab: HTMLButtonElement, focus = false) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        el(t.getAttribute("aria-controls")!).hidden = !on;
+      }
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.onclick = () => show(tab);
+      tab.onkeydown = (event) => {
+        const step =
+          event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        event.preventDefault();
+        show(tabs[(i + step + tabs.length) % tabs.length], true);
+      };
+    });
+  }
   // Coming up range: a per-browser convenience, so browser storage is enough.
   {
     const range = el<HTMLSelectElement>("coming-up-range");
