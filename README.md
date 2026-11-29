@@ -4,6 +4,8 @@
 
 **Try it:** https://kdbdoc-7000d.web.app — open it in desktop Chrome with built-in AI (Gemini Nano) available. Try the sample files in [`pilot/demo-corpus`](pilot/demo-corpus).
 
+**Watch the demo (3 min):** https://youtu.be/EiBTAIxEFR0
+
 Downloads, coursework, work files, a CV, receipts and hobby projects tend to pile up in one place. Sorting them by hand is tedious, and the obvious AI fix of uploading everything to a cloud model isn't something you want to do with personal files.
 
 KDBDocs splits the work between **Gemini Nano in Chrome** and **Gemini in the cloud**, both through **Firebase AI Logic**:
