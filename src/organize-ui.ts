@@ -12,6 +12,7 @@ import {
   pendingFromPlan,
   planPrompt,
   preparePlan,
+  privateNameMatches,
   screenText,
   summaryPrompt,
   validateLocalPlace,
@@ -338,10 +339,14 @@ export function createOrganizer(ctx: OrganizerContext) {
     const allowed = await waitForConsent(signal);
     if (signal.aborted) return { filed: 0, created: [] as string[] };
     let plan: OrganizePlan | null = null;
-    let kept = ids;
-    if (allowed) {
+    // Files named after a private collection (e.g. a course code) are filed
+    // into it on the device; the cloud never sees that collection.
+    const named = privateNameMatches(ctx.library(), ids);
+    const rest = ids.filter((id) => !named.has(id));
+    let kept = rest;
+    if (allowed && rest.length) {
       try {
-        const result = await cloudPlan(ids, signal);
+        const result = await cloudPlan(rest, signal);
         plan = result.plan;
         kept = result.prepared.kept.map((k) => k.id);
       } catch (error) {
@@ -352,7 +357,7 @@ export function createOrganizer(ctx: OrganizerContext) {
           true,
         );
         plan = null;
-        kept = ids;
+        kept = rest;
       }
     }
     const library = ctx.library();
@@ -371,6 +376,24 @@ export function createOrganizer(ctx: OrganizerContext) {
         placements: [],
         questions: [],
       };
+    for (const [documentId, categoryId] of named) {
+      const key = `c:${categoryId}`;
+      const category = library.categories.find((c) => c.id === categoryId);
+      if (!category) continue;
+      if (!plan.collections.some((c) => c.key === key))
+        plan.collections.push({
+          key,
+          name: category.name,
+          description: category.description,
+          existingId: categoryId,
+        });
+      plan.placements.push({
+        documentId,
+        collectionKey: key,
+        confidence: "high",
+        route: "local",
+      });
+    }
     if (kept.length)
       plan.placements.push(
         ...(await placeLocally(library, plan, kept, signal)),
@@ -594,12 +617,25 @@ export function createOrganizer(ctx: OrganizerContext) {
       [],
       false,
     );
-    if (saved && optionIndex !== null)
+    if (saved && optionIndex !== null && question) {
+      // Say exactly what happened and what was learned, so the answer is visible.
+      const library = ctx.library();
+      const option = question.options[optionIndex];
+      const files = question.documentIds
+        .map((id) => library.documents.find((d) => d.id === id))
+        .filter((d): d is DocumentMeta => !!d);
+      const where =
+        library.categories.find((c) => c.id === files[0]?.categoryId)?.name ??
+        "Unfiled";
+      const what =
+        files.length === 1
+          ? `“${displayName(files[0], library.showFileNames)}”`
+          : plural(files.length, "file");
+      const rule = option?.preference?.trim();
       say(
-        moved
-          ? `Moved ${plural(moved, "file")}. I'll remember this for next time.`
-          : "Kept where it was. I'll remember this for next time.",
+        `${moved ? `Moved ${what} to ${where}.` : `Kept ${what} in ${where}.`} ${rule ? `Learned: “${rule}”` : "I'll remember this for next time."}`,
       );
+    }
   }
 
   // The panel has three parts, each rebuilt only when its content changes,
@@ -636,12 +672,12 @@ export function createOrganizer(ctx: OrganizerContext) {
       node("p", "Sort these files with cloud help?", "ask-title"),
       node(
         "p",
-        "Your device writes a short summary of each file. Only those summaries and the file and folder names go to Gemini to choose collections. Document text is never sent, and files that look personal stay here.",
+        "Gemini sees only short summaries and file names, never your documents. Personal files stay here.",
         "note",
       ),
       node(
         "p",
-        "On the free tier, Google may use what's sent to improve its products. You can change this any time in Settings.",
+        "On the free tier, Google may use what is sent to improve its products.",
         "note",
       ),
     );

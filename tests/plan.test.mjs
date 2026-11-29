@@ -14,6 +14,7 @@ import {
   clip,
   answerQuestion,
   pendingFromPlan,
+  privateNameMatches,
 } from "../src/plan.ts";
 
 test("clip ends at a sentence or word, never mid-word", () => {
@@ -665,4 +666,63 @@ test("titles: cleaned, capped, dropped if they look personal; shown unless file 
   assert.equal(displayName(d), "Weekend sourdough recipe");
   assert.equal(displayName(d, true), "notes.txt");
   assert.equal(displayName({ name: "a.txt" }), "a.txt");
+});
+
+const category = (id, name, extra = {}) => ({
+  id,
+  name,
+  description: "",
+  examples: "",
+  localOnly: false,
+  ...extra,
+});
+
+test("collections the person made are flagged for the cloud; private ones are never sent", () => {
+  const lib = library([doc("a")], {
+    categories: [
+      category("c1", "DSC210", {
+        description: "Lecture notes and assignments for DSC210 only",
+        byPerson: true,
+      }),
+      category("c2", "Work"),
+      category("c3", "Medical", { localOnly: true, byPerson: true }),
+    ],
+  });
+  const { payload } = preparePlan(lib, ["a"]);
+  assert.deepEqual(
+    payload.collections.map((c) => [c.name, !!c.byPerson]),
+    [
+      ["DSC210", true],
+      ["Work", false],
+    ],
+  );
+  assert.ok(!JSON.stringify(payload).includes("Medical"));
+  assert.match(planPrompt(payload), /byPerson/);
+});
+
+test("files named after a private collection are matched on the device", () => {
+  const lib = library(
+    [
+      doc("a", { name: "DSC 210 - Lab 3.pdf" }),
+      doc("b", { name: "dsc-notes.md" }),
+      doc("c", { name: "x.md", relativePath: "Uni/dsc_210/week1/x.md" }),
+      doc("d", { name: "homework.md" }),
+      doc("e", { name: "work-plan.md" }),
+      doc("f", { name: "dsc210.md", categoryId: "c9" }),
+    ],
+    {
+      categories: [
+        category("p1", "DSC210", { localOnly: true }),
+        category("p2", "Work", { localOnly: true }),
+        category("v1", "Visible", { localOnly: false }),
+      ],
+    },
+  );
+  const found = privateNameMatches(lib, ["a", "b", "c", "d", "e", "f"]);
+  assert.equal(found.get("a"), "p1"); // spacing ignored for codes
+  assert.equal(found.has("b"), false); // "dsc" alone is only a partial match
+  assert.equal(found.get("c"), "p1"); // folder path counts
+  assert.equal(found.has("d"), false); // "work" inside "homework" is not a word
+  assert.equal(found.get("e"), "p2");
+  assert.equal(found.has("f"), false); // already filed
 });

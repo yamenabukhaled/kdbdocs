@@ -8,6 +8,8 @@ export type Category = {
   proposed?: boolean;
   proposalSource?: string;
   proposalQuote?: string;
+  /** Made by the person (not by sorting): a deliberate choice to honour. */
+  byPerson?: boolean;
 };
 export type Coverage = {
   pagesRead?: number;

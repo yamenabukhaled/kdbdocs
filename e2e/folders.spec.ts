@@ -49,7 +49,9 @@ test("native folder picker previews nested files and duplicates, preserves searc
   await open(page);
   await page.locator("#library-folder").setInputFiles(folder);
   await expect(page.locator("#folder-summary")).toContainText("5 files found");
-  await expect(page.locator("#folder-summary")).toContainText("3 supported");
+  await expect(page.locator("#folder-summary")).toContainText(
+    "3 can be imported",
+  );
   await expect(page.locator(".folder-file-row")).toHaveCount(5);
   await expect(page.locator("#folder-selection")).toContainText("3 selected");
   await expect(page.locator(".document-row")).toHaveCount(0);
@@ -195,7 +197,7 @@ test("directory drops preview before import, consume multiple reader pages and c
   await expect(page.locator("#folder-summary")).toContainText(
     "105 files found",
   );
-  await expect(page.locator("#folder-selection")).toContainText("4 batch(es)");
+  await expect(page.locator("#folder-selection")).toContainText("4 batches");
   await page.locator("#close-folder").click();
   await expect(page.locator(".document-row")).toHaveCount(0);
   await page.evaluate(() => {
@@ -266,7 +268,7 @@ test("folders larger than one batch import as one undoable operation; stop retai
   );
   await open(page);
   await page.locator("#library-folder").setInputFiles(folder);
-  await expect(page.locator("#folder-selection")).toContainText("2 batch(es)");
+  await expect(page.locator("#folder-selection")).toContainText("2 batches");
   await page.locator("#folder-auto").uncheck();
   await page.locator("#confirm-folder").click();
   await expect(page.locator("#workspace-message")).toContainText(

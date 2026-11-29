@@ -123,6 +123,8 @@ test("dark mode toggles, persists and passes contrast checks", async ({
   await expect(page.locator("#organize-panel")).toContainText(
     "Is survey.md for coursework",
   );
+  // The due date is two days out, which can fall in next month.
+  await page.locator("#coming-up-range").selectOption("all");
   await expect(page.locator("#coming-up-list li")).toHaveCount(1);
   // A file's card wears its collection's colour.
   const referenceTone = await page

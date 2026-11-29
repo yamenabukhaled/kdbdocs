@@ -193,6 +193,8 @@ export function mountWorkspace(root: HTMLElement) {
     }
     return row;
   }
+  // Where an open collection was opened from (for its back button).
+  let backTo: "collections" | "home" | null = null;
   // Pin a filed document to the top of its collection.
   function pinButton(document: DocumentMeta) {
     const collection =
@@ -202,6 +204,7 @@ export function mountWorkspace(root: HTMLElement) {
     const pin = element("button");
     pin.type = "button";
     pin.className = `pin-button${pinned ? " pinned" : ""}`;
+    pin.dataset.pin = document.id;
     pin.setAttribute("aria-pressed", String(pinned));
     pin.setAttribute(
       "aria-label",
@@ -210,16 +213,25 @@ export function mountWorkspace(root: HTMLElement) {
     pin.title = pinned ? "Unpin" : `Pin to the top of ${collection}`;
     pin.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3l6 6-3 1-4 4 1 4-2 2-4-4-5 5v-1l4-5-4-4 2-2 4 1 4-4z"/></svg>';
-    pin.onclick = () =>
-      void mutate(
+    pin.onclick = async () => {
+      // Pinning reorders the list; keep the page where it is and the focus on
+      // this pin, and ring the card so it is easy to spot in its new place.
+      const scrollY = window.scrollY;
+      justMoved.add(document.id);
+      await mutate(
         (current) => ({
           ...current,
           documents: current.documents.map((d) =>
             d.id === document.id ? { ...d, pinned: !pinned } : d,
           ),
         }),
-        pinned ? "Unpinned." : `Pinned to the top of ${collection}.`,
+        "",
       );
+      window.scrollTo({ top: scrollY });
+      root
+        .querySelector<HTMLElement>(`[data-pin="${CSS.escape(document.id)}"]`)
+        ?.focus({ preventScroll: true });
+    };
     return pin;
   }
   // Files the person just moved themselves get a brief highlight on their card.
@@ -776,6 +788,8 @@ export function mountWorkspace(root: HTMLElement) {
         navigationAnimation?.cancel();
         if (epoch !== navigationEpoch) return;
         useCollection(category.id);
+        // Remember where the collection was opened from, for the back button.
+        backTo = collectionsPage ? "collections" : "home";
         collectionsPage = false;
         homeView = false;
         el<HTMLSelectElement>("view-mode").value = "grid";
@@ -1082,6 +1096,14 @@ export function mountWorkspace(root: HTMLElement) {
     el("home-filter").classList.toggle("active", isHome);
     const collection = library.categories.find(
       (c) => c.id === el<HTMLSelectElement>("collection-filter").value,
+    );
+    const back = el("back-button");
+    back.hidden = isHome || collectionsPage || !collection || !backTo;
+    el("back-label").textContent =
+      backTo === "collections" ? "All Collections" : "Home";
+    back.setAttribute(
+      "aria-label",
+      `Back to ${backTo === "collections" ? "All Collections" : "Home"}`,
     );
     el("view-title").textContent = isHome
       ? "Recently added"
@@ -1524,7 +1546,7 @@ export function mountWorkspace(root: HTMLElement) {
     el<HTMLTextAreaElement>("category-description").value =
       category?.description ?? "";
     el<HTMLInputElement>("category-private").checked =
-      category?.localOnly ?? true;
+      category?.localOnly ?? false;
     modal("category-dialog").querySelector(".remove-category")?.remove();
     if (category)
       el("category-form").append(
@@ -1649,6 +1671,8 @@ export function mountWorkspace(root: HTMLElement) {
         localOnly: original?.proposalSource
           ? true
           : el<HTMLInputElement>("category-private").checked,
+        // Made or edited here by the person: sorting treats it as deliberate.
+        byPerson: true,
         ...(original?.proposalSource
           ? {
               proposalSource: original.proposalSource,
@@ -2059,7 +2083,7 @@ export function mountWorkspace(root: HTMLElement) {
     const selected = [...folderSelected];
     const batches = folderBatches(selected.map((item) => item.file));
     el("folder-selection").textContent =
-      `${selected.length} selected · ${(selected.reduce((sum, item) => sum + item.file.size, 0) / 1_000_000).toFixed(2)} MB · ${batches.length} batch(es). ${Math.max(0, 500 - library.documents.length)} library slots available.${selected.length + library.documents.length > 500 ? " Too many selected: uncheck files before importing." : ""}`;
+      `${selected.length} selected · ${(selected.reduce((sum, item) => sum + item.file.size, 0) / 1_000_000).toFixed(2)} MB${batches.length > 1 ? ` · ${batches.length} batches` : ""}.${selected.length + library.documents.length > 500 ? ` Too many: the library holds 500 files and has room for ${Math.max(0, 500 - library.documents.length)} more.` : ""}`;
     protectControls();
   }
   function renderFolderFiles() {
@@ -2139,7 +2163,7 @@ export function mountWorkspace(root: HTMLElement) {
         .slice(0, available)
         .forEach((item) => folderSelected.add(item));
       el("folder-summary").textContent =
-        `${result.limited || result.issues.length ? "Partial scan · " : ""}${folderItems.length} files found · ${result.unreadable?.length ? "at least " : ""}${(folderItems.reduce((sum, item) => sum + item.file.size, 0) / 1_000_000).toFixed(2)} MB · ${supported.length} supported, accessible and within size limits · ${folderItems.length - supported.length} skipped.${!folderItems.length ? " This folder is empty, inaccessible or contains only ignored entries." : ""}`;
+        `${result.limited || result.issues.length ? "Partial scan · " : ""}${folderItems.length} files found · ${result.unreadable?.length ? "at least " : ""}${(folderItems.reduce((sum, item) => sum + item.file.size, 0) / 1_000_000).toFixed(2)} MB · ${supported.length} can be imported${folderItems.length - supported.length ? ` · ${folderItems.length - supported.length} skipped` : ""}.${!folderItems.length ? " This folder is empty, inaccessible or contains only ignored entries." : ""}`;
       const issues = el("folder-issues");
       if (result.ignored)
         issues.append(
@@ -2556,6 +2580,7 @@ export function mountWorkspace(root: HTMLElement) {
     protectControls();
   };
   el("collections-filter").onclick = () => {
+    backTo = null;
     navigationEpoch++;
     navigationAnimation?.cancel();
     collectionsPage = true;
@@ -2594,6 +2619,7 @@ export function mountWorkspace(root: HTMLElement) {
   el("open-upload").onclick = () => modal("upload-dialog").showModal();
   el("close-upload").onclick = () => modal("upload-dialog").close();
   el("home-filter").onclick = () => {
+    backTo = null;
     navigationEpoch++;
     navigationAnimation?.cancel();
     el("reset-filters").click();
@@ -2604,7 +2630,10 @@ export function mountWorkspace(root: HTMLElement) {
     renderDocuments();
     protectControls();
   };
+  el("back-button").onclick = () =>
+    el(backTo === "collections" ? "collections-filter" : "home-filter").click();
   el("all-filter").onclick = () => {
+    backTo = null;
     void selectDocument(null);
     navigationEpoch++;
     navigationAnimation?.cancel();

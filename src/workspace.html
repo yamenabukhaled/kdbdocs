@@ -68,13 +68,8 @@
     Scanning folder names and sizes…
   </p>
   <p class="note">
-    Includes subfolders. Relative paths stay local and provide hints, not
-    confirmed categories. Originals stay untouched. No parsing or AI runs before
-    you confirm.
-  </p>
-  <p class="note">
-    Dependency/version-control folders (node_modules, .git, .svn, .hg, .venv,
-    venv, __pycache__) and common system metadata are skipped.
+    Subfolders included. Originals are never changed, and nothing is read until
+    you import. Code and system folders (like node_modules or .git) are skipped.
   </p>
   <div id="folder-issues" class="note"></div>
   <div class="actions">
@@ -88,11 +83,6 @@
     ><input id="folder-auto" class="switch" type="checkbox" /> Sort into
     collections</label
   >
-  <p class="note">
-    Large folders are split into batches of up to 30 files / 50 MB; the library
-    limit is 500 files and 20 million extracted characters. You can stop after
-    the current file. Saved progress remains available if storage fills.
-  </p>
   <div class="actions">
     <button id="confirm-folder">Import selected files</button
     ><button id="close-folder" class="secondary">Cancel</button>
@@ -198,11 +188,24 @@
 <div class="app-layout">
   <section class="library-panel">
     <div class="documents-heading">
-      <h2 id="view-title" tabindex="-1">Recently added</h2>
+      <div class="view-title-row">
+        <button id="back-button" type="button" class="back-button" hidden>
+          <span aria-hidden="true">←</span>
+          <span id="back-label">All Collections</span>
+        </button>
+        <h2 id="view-title" tabindex="-1">Recently added</h2>
+      </div>
       <div class="organize-actions">
         <button id="organize-button" hidden>Sort unfiled</button
         ><button id="cancel-analysis" class="secondary" hidden>Stop</button
-        ><button id="undo-workspace" class="secondary">Undo</button>
+        ><button
+          id="undo-workspace"
+          class="quiet-button undo-button"
+          title="Undo the last change"
+          aria-label="Undo"
+        >
+          ↶ Undo
+        </button>
       </div>
     </div>
     <div id="organize-panel" aria-live="polite" hidden></div>
@@ -265,9 +268,20 @@
     <p id="search-status" class="note" role="status" hidden></p>
     <div id="document-list"></div>
     <div class="pagination" id="library-pagination">
-      <button id="prev-page" class="secondary">Previous</button
+      <button
+        id="prev-page"
+        class="secondary page-arrow"
+        aria-label="Previous page"
+      >
+        ←</button
       ><span id="page-label"></span
-      ><button id="next-page" class="secondary">Next</button>
+      ><button
+        id="next-page"
+        class="secondary page-arrow"
+        aria-label="Next page"
+      >
+        →
+      </button>
     </div>
   </section>
   <section
@@ -308,8 +322,8 @@
         placeholder="What belongs here, and why?"
       ></textarea></label
     ><label class="check-label"
-      ><input id="category-private" class="switch" type="checkbox" checked />
-      Keep files in this collection on this device</label
+      ><input id="category-private" class="switch" type="checkbox" /> Keep files
+      in this collection on this device</label
     >
     <div class="actions">
       <button type="submit" id="save-category">Save collection</button>

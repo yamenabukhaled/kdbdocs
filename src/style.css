@@ -3545,3 +3545,39 @@ dialog[open]::backdrop {
   align-self: center;
   margin-right: 8px;
 }
+
+/* Back from a collection to where it was opened (All Collections or Home). */
+.view-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 12px 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+.back-button[hidden] {
+  display: none;
+}
+
+/* Pager arrows and a quieter Undo (text button, not a boxed one). */
+.page-arrow {
+  min-width: 40px;
+  padding: 6px 12px;
+  font-size: 16px;
+}
+.undo-button {
+  min-height: 34px;
+  padding: 4px 10px;
+  color: var(--muted);
+  font-size: 13px;
+}

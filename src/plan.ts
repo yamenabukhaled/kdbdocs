@@ -245,7 +245,13 @@ export function hasFreshSummary(document: DocumentMeta): boolean {
 export type KeptReason =
   "workspace local-only" | "local-only setting" | "sensitive" | "no summary";
 export type PlanPayload = {
-  collections: { key: string; name: string; description: string }[];
+  collections: {
+    key: string;
+    name: string;
+    description: string;
+    /** The person made this collection themselves. */
+    byPerson?: boolean;
+  }[];
   /** The person's saved preferences, from questions they answered before. */
   preferences: { rule: string; collection: string }[];
   files: {
@@ -267,6 +273,40 @@ export type PreparedPlan = {
 const folderOf = (path?: string) =>
   path ? path.split("/").slice(0, -1).join("/").slice(0, 200) : "";
 
+/**
+ * Files whose name, title or folder contains the name of a collection the
+ * cloud cannot see (a private one), matched on the device. Names with a digit
+ * (course codes) match ignoring spaces, dashes and underscores; other names
+ * must appear as a whole word. Names shorter than 3 characters never match.
+ */
+export function privateNameMatches(
+  library: Library,
+  documentIds: string[],
+): Map<string, string> {
+  const hidden = library.categories.filter(
+    (c) => c.localOnly && !c.proposalSource,
+  );
+  const matches = new Map<string, string>();
+  const compact = (s: string) => s.toLowerCase().replace(/[\s_.\-/]+/g, "");
+  for (const id of documentIds) {
+    const d = library.documents.find((doc) => doc.id === id);
+    if (!d || d.categoryId) continue;
+    const text = `${d.name} ${d.summary?.title ?? ""} ${d.relativePath ?? ""}`;
+    const found = hidden.filter((c) => {
+      const name = c.name.trim().toLowerCase();
+      if (compact(name).length < 3) return false;
+      if (/\d/.test(name)) return compact(text).includes(compact(name));
+      const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(
+        text.toLowerCase(),
+      );
+    });
+    // Only an unambiguous match is filed this way.
+    if (found.length === 1) matches.set(id, found[0].id);
+  }
+  return matches;
+}
+
 /** Categories whose name/description may be sent to the cloud. */
 export function cloudCategories(library: Library): Category[] {
   return library.categories.filter((c) => !c.localOnly && !c.proposalSource);
@@ -282,7 +322,12 @@ export function preparePlan(
     const key = `c${i + 1}`;
     collectionKeys.set(key, c.id);
     keyOf.set(c.id, key);
-    return { key, name: c.name, description: c.description.slice(0, 160) };
+    return {
+      key,
+      name: c.name,
+      description: c.description.slice(0, 160),
+      ...(c.byPerson ? { byPerson: true } : {}),
+    };
   });
   const refs = new Map<string, string>();
   const files: PlanPayload["files"] = [];
@@ -356,7 +401,8 @@ export function planPrompt(payload: PlanPayload): string {
 Rules:
 - Follow the person's saved preferences (DATA.preferences): they are answers the person gave before and override your own judgement. Do not ask a question that a preference already answers.
 - Reuse an existing collection (by its key) whenever it fits.
-- You may add new collections with keys n1, n2, … Prefer broad purposes such as Coursework, Research, Work, Personal, Finance, Reference, adapted to these files. Never make a collection per subject, course, programming language or file type: those stay searchable details. Aim for 3–7 collections in total; a new collection should normally hold at least two files.
+- Collections marked byPerson were made by the person on purpose, even narrow ones such as a single course code (for example "DSC210"). Read their name and description carefully: a file that matches one (same course code in its name, folder or summary, or exactly what the description lists) goes there, ahead of any broader collection. If a file only partly matches one (for example "DSC" without the number, or the right subject with no code), ask a question with that collection as one option.
+- You may add new collections with keys n1, n2, … Prefer broad purposes such as Coursework, Research, Work, Personal, Finance, Reference, adapted to these files. Never create a new collection per subject, course, programming language or file type: those stay searchable details. Aim for 3–7 collections in total; a new collection should normally hold at least two files.
 - Place every file: give its ref, a collection key (or "" if nothing fits) and confidence "high" or "low".
 - Never place a file into a collection listed in its notInto.
 - Use the folder path as a strong hint about purpose.

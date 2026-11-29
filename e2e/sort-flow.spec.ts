@@ -140,10 +140,9 @@ test("cloud question comes first; pinned files lead their collection; title goes
   await page
     .getByRole("button", { name: "Pin c.md to the top of Coursework" })
     .click();
-  await expect(page.locator("#workspace-message")).toContainText(
-    "Pinned to the top of Coursework.",
-  );
   await expect(cards.first()).toContainText("c.md");
+  // Focus stays on the same pin after the list reorders.
+  await expect(page.getByRole("button", { name: /^Unpin c.md/ })).toBeFocused();
   await expect(
     cards.first().getByRole("button", { name: /^Unpin c\.md/ }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -153,6 +152,15 @@ test("cloud question comes first; pinned files lead their collection; title goes
     .getByRole("button", { name: "Open collection Coursework", exact: true })
     .click();
   await expect(cards.first()).toContainText("c.md");
+
+  // Opened from All Collections, a collection has a way back there.
+  await page.locator("#collections-filter").click();
+  await page
+    .getByRole("button", { name: "Open collection Coursework", exact: true })
+    .click();
+  await expect(page.locator("#view-title")).toHaveText("Coursework");
+  await page.getByRole("button", { name: "Back to All Collections" }).click();
+  await expect(page.locator("body")).toHaveClass(/collections-page/);
 
   // The KDBDocs title goes Home.
   await page.getByRole("link", { name: "KDBDocs home" }).click();

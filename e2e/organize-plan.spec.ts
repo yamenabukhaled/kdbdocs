@@ -186,8 +186,9 @@ test("import → device summaries → one-time consent → filed immediately →
   );
   await panel.getByRole("button", { name: "Coursework", exact: true }).click();
   await expect(card("paper.md")).toHaveText("Coursework");
+  // The message names the file, where it went and the rule learned.
   await expect(page.locator("#workspace-message")).toContainText(
-    "I'll remember this",
+    /Moved “.+” to Coursework. Learned: “Graph theory papers are for class”/,
   );
   await expect(panel).not.toContainText("Is this paper");
 
