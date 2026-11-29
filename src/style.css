@@ -3696,3 +3696,10 @@ body.library-empty.collections-page .collection-deck {
 #save-collection-folder[hidden] {
   display: none;
 }
+
+/* Welcome sits at the optical centre of tall windows, not in the top third. */
+@media (min-width: 701px) {
+  body.library-empty .welcome {
+    margin-top: clamp(40px, 20vh, 240px);
+  }
+}
