@@ -3703,3 +3703,29 @@ body.library-empty.collections-page .collection-deck {
     margin-top: clamp(40px, 20vh, 240px);
   }
 }
+
+/* Caption balanced on its middle phrase: a dot on each side of it, the outer
+   phrases leaning in, so the line reads as centred under the drop box. */
+@media (min-width: 701px) {
+  .welcome-steps {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+  .welcome-steps li:first-child {
+    justify-self: end;
+  }
+  .welcome-steps li:last-child {
+    justify-self: start;
+  }
+  .welcome-steps li + li::before {
+    content: none;
+  }
+  .welcome-steps li:nth-child(2)::before,
+  .welcome-steps li:nth-child(2)::after {
+    content: "·";
+    display: inline;
+    margin: 0 12px;
+    color: var(--muted);
+  }
+}
