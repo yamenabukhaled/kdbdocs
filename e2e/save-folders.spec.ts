@@ -102,5 +102,25 @@ test("collections are copied into folders; nothing is overwritten, moved or dele
     },
     "Research- own": { "paper.md": "a paper" },
   });
+
+  // Inside one collection, "Save as folder" copies just that collection.
+  await page
+    .getByRole("button", { name: "Open collection Research: own", exact: true })
+    .click();
+  await page.locator("#save-collection-folder").click();
+  await expect(page.locator("#workspace-message")).toContainText(
+    'Saved 1 copy into 1 folder in "Exports".',
+  );
+  const research = await page.evaluate(async () => {
+    const root = await navigator.storage.getDirectory();
+    const dir = await (
+      await root.getDirectoryHandle("Exports")
+    ).getDirectoryHandle("Research- own");
+    const names: string[] = [];
+    for await (const [name] of (dir as any).entries()) names.push(name);
+    return names.sort();
+  });
+  // Saved again next to the first copy; Coursework was not touched.
+  expect(research).toEqual(["paper (2).md", "paper.md"]);
   expect(outbound).toEqual([]);
 });

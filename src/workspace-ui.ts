@@ -411,6 +411,7 @@ export function mountWorkspace(root: HTMLElement) {
       mutate(transform, message, bodies, remember),
     readBody,
     say: (message, error) => say(message, error),
+    offerUndo: () => offerUndo(),
     begin: () => {
       if (running || writing || !ready) return null;
       running = true;
@@ -561,11 +562,26 @@ export function mountWorkspace(root: HTMLElement) {
             !library.categories.length),
       );
   }
+  // Undo is offered only right after a sort, an import, a removal or a
+  // clear, in the view where it happened. Moving elsewhere or making any other
+  // undoable change takes the offer away.
+  let undoOffer = "";
+  const viewKey = () =>
+    `${homeView}|${collectionsPage}|${el<HTMLSelectElement>("collection-filter").value}|${topicFilter ?? ""}`;
+  function offerUndo() {
+    undoOffer = viewKey();
+    renderUndo();
+  }
+  function renderUndo() {
+    if (undoOffer && undoOffer !== viewKey()) undoOffer = "";
+    el("undo-workspace").hidden = !undoOffer;
+  }
   async function mutate(
     transform: (current: Library) => Library,
     message: string,
     bodies: Body[] = [],
     remember = true,
+    offer = false,
   ): Promise<boolean> {
     const task = tail.then(async () => {
       if (!ready) return false;
@@ -578,6 +594,8 @@ export function mountWorkspace(root: HTMLElement) {
           bodies,
           remember,
         );
+        if (offer) undoOffer = viewKey();
+        else if (remember) undoOffer = "";
         render();
         if (message) say(message);
         return true;
@@ -1052,6 +1070,7 @@ export function mountWorkspace(root: HTMLElement) {
   }
   function renderDocuments() {
     renderComingUp();
+    renderUndo();
     renderFind();
     document.body.classList.toggle("collections-page", collectionsPage);
     el("collections-filter").classList.toggle("active", collectionsPage);
@@ -1097,6 +1116,12 @@ export function mountWorkspace(root: HTMLElement) {
     const collection = library.categories.find(
       (c) => c.id === el<HTMLSelectElement>("collection-filter").value,
     );
+    // Inside one collection: save just that collection as a folder.
+    el("save-collection-folder").hidden =
+      !collection ||
+      isHome ||
+      collectionsPage ||
+      !library.documents.some((d) => d.categoryId === collection.id);
     const back = el("back-button");
     back.hidden = isHome || collectionsPage || !collection || !backTo;
     el("back-label").textContent =
@@ -1440,6 +1465,9 @@ export function mountWorkspace(root: HTMLElement) {
             ),
           }),
           "Removed from the library. Your original file is untouched; Undo is available.",
+          [],
+          true,
+          true,
         ),
       "danger-button",
     );
@@ -1590,7 +1618,8 @@ export function mountWorkspace(root: HTMLElement) {
     modal("category-dialog").showModal();
   }
   el("new-category").onclick = () => editCategory();
-  el("save-folders").onclick = async () => {
+  // Save copies of every collection, or just one (onlyId), as folders.
+  async function saveAsFolders(onlyId?: string) {
     if (running || importing || writing) return;
     if (!folderSavingSupported()) {
       say(
@@ -1616,11 +1645,21 @@ export function mountWorkspace(root: HTMLElement) {
     } catch {
       return; // Picker cancelled.
     }
-    const button = el<HTMLButtonElement>("save-folders");
+    const button = el<HTMLButtonElement>(
+      onlyId ? "save-collection-folder" : "save-folders",
+    );
     button.disabled = true;
     try {
       const result = await saveCollectionsAsFolders(
-        library,
+        onlyId
+          ? {
+              ...library,
+              categories: library.categories.filter((c) => c.id === onlyId),
+              documents: library.documents.filter(
+                (d) => d.categoryId === onlyId,
+              ),
+            }
+          : library,
         target,
         (done, total) => say(`Saving copies ${done} of ${total}…`),
       );
@@ -1650,7 +1689,10 @@ export function mountWorkspace(root: HTMLElement) {
       button.disabled = false;
       protectControls();
     }
-  };
+  }
+  el("save-folders").onclick = () => void saveAsFolders();
+  el("save-collection-folder").onclick = () =>
+    void saveAsFolders(el<HTMLSelectElement>("collection-filter").value);
   el<HTMLFormElement>("category-form").onsubmit = async (event) => {
     event.preventDefault();
     try {
@@ -1754,6 +1796,7 @@ export function mountWorkspace(root: HTMLElement) {
     protectControls();
     try {
       library = await undoLibrary(library);
+      undoOffer = "";
       clearImportStatus();
       importStatus = undefined;
       render();
@@ -2017,6 +2060,7 @@ export function mountWorkspace(root: HTMLElement) {
         say(
           `Import stopped. ${parts.length} documents saved locally; remaining files were not imported. Saved files can be analyzed manually. Undo is available.`,
         );
+        offerUndo();
         recordImport(
           "stopped",
           "Stopped after the current file. Reselect the folder to import the remainder, or analyze the saved files manually.",
@@ -2026,6 +2070,7 @@ export function mountWorkspace(root: HTMLElement) {
       say(
         `${parts.length} ${parts.length === 1 ? "document" : "documents"} saved locally. ${duplicates ? `${duplicates} match saved content; intent was not copied. ` : ""}${automatic ? "Reading files on this device for planning…" : "Ready to file by hand or organize later."}`,
       );
+      if (!automatic || !parts.length) offerUndo();
       if (parts[0] && !automatic) void selectDocument(parts[0].meta.id);
       if (automatic && parts.length) {
         recordImport(
@@ -2630,6 +2675,9 @@ export function mountWorkspace(root: HTMLElement) {
         rules: current.rules.map((r) => ({ ...r, active: false })),
       }),
       "Imported files cleared. Originals are untouched. Undo restores this cleared batch.",
+      [],
+      true,
+      true,
     );
     if (saved) {
       importStatus = undefined;

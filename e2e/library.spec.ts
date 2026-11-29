@@ -200,13 +200,16 @@ test("mixed PDF/text library persists; manual review and undo stay local", async
     .getByRole("button", { name: "Remove from library", exact: true })
     .click();
   await expect(page.locator(".document-row")).toHaveCount(3);
+  // Undo is offered right after the removal, and the restore persists.
+  await page.locator("#undo-workspace").click();
+  await expect(page.locator(".document-row")).toHaveCount(4);
+  await expect(page.locator("#undo-workspace")).toBeHidden();
   await page.reload();
   await expect(page.locator("#workspace-message")).toContainText(
     "Local workspace ready",
   );
   if (await page.locator("body.home-view").count())
     await page.locator("#all-filter").click();
-  await page.locator("#undo-workspace").click();
   await expect(page.locator(".document-row")).toHaveCount(4);
   expect(outbound).toEqual([]);
   expect(errors).toEqual([]);

@@ -61,9 +61,10 @@ test("originals are kept on the device and can be opened, downloaded and restore
   await page.getByRole("button", { name: "Open brief.md" }).click();
   await page.getByRole("button", { name: "Remove from library" }).click();
   await expect(page.locator("#document-count")).toHaveText("1");
+  await page.locator("#undo-workspace").click();
+  await expect(page.locator("#document-count")).toHaveText("2");
   await page.reload();
   await expect(page.locator("#workspace-message")).toContainText("ready");
-  await page.locator("#undo-workspace").click();
   await expect(page.locator("#document-count")).toHaveText("2");
   await page.getByRole("button", { name: "Open brief.md" }).click();
   await expect(actions.getByRole("button", { name: "Download" })).toBeVisible();

@@ -56,6 +56,8 @@ export type OrganizerContext = {
   refresh: () => void;
   /** Briefly highlight cards the person just moved. */
   markMoved: (ids: string[]) => void;
+  /** Offer Undo for the run that just finished. */
+  offerUndo: () => void;
 };
 
 const BATCH = 8;
@@ -525,6 +527,7 @@ export function createOrganizer(ctx: OrganizerContext) {
       const home = only
         ? ctx.library().categories.find((c) => c.id === only.categoryId)
         : undefined;
+      if (filed) ctx.offerUndo();
       lastResult =
         only && home
           ? `Sorted “${displayName(only, ctx.library().showFileNames)}” into ${home.name}${created.has(home.name) ? " (new collection)" : ""}.`

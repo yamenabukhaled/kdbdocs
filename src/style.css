@@ -3691,3 +3691,8 @@ dialog[open]::backdrop {
 body.library-empty.collections-page .collection-deck {
   display: flex;
 }
+
+#undo-workspace[hidden],
+#save-collection-folder[hidden] {
+  display: none;
+}

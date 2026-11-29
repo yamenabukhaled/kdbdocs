@@ -275,8 +275,10 @@ test("card collection picker saves without opening a document and supports undo 
     "Local workspace ready",
   );
   await expect(picker.locator("option:checked")).toHaveText("Coursework");
+  // A dropdown move is not offered as an Undo; choosing again reverts it.
+  await expect(page.locator("#undo-workspace")).toBeHidden();
   await page.locator("#all-filter").click();
-  await page.locator("#undo-workspace").click();
+  await picker.selectOption({ label: "Unfiled" });
   await expect(picker.locator("option:checked")).toHaveText("Unfiled");
   const audit = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"])
