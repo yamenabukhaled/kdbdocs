@@ -12,6 +12,7 @@ import {
   defaultChoices,
   PLAN_VERSION,
   clip,
+  finishSentence,
   answerQuestion,
   pendingFromPlan,
   privateNameMatches,
@@ -725,4 +726,29 @@ test("files named after a private collection are matched on the device", () => {
   assert.equal(found.has("d"), false); // "work" inside "homework" is not a word
   assert.equal(found.get("e"), "p2");
   assert.equal(found.has("f"), false); // already filed
+});
+
+test("unfinished summaries end cleanly", () => {
+  assert.equal(finishSentence("Done already."), "Done already.");
+  assert.equal(
+    finishSentence(
+      "A data science project report on homicide rates. It analyzes factors like GDP to predict homicide,",
+    ),
+    "A data science project report on homicide rates. It analyzes factors like GDP to predict homicide…",
+  );
+  assert.equal(
+    finishSentence(
+      "First full sentence that is long enough to keep here. Then a cut-off tail and",
+    ),
+    "First full sentence that is long enough to keep here.",
+  );
+  assert.equal(
+    finishSentence("Notes on regression models and"),
+    "Notes on regression models…",
+  );
+  // A word ending in "s" keeps its "s" when clipped.
+  assert.equal(
+    clip("Notes about linear regression models here", 37),
+    "Notes about linear regression models…",
+  );
 });

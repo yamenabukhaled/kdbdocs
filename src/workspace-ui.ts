@@ -57,7 +57,7 @@ import {
   saveOriginal,
   viewType,
 } from "./originals";
-import { comingUp, displayName } from "./plan";
+import { comingUp, displayName, finishSentence } from "./plan";
 import { findCandidates, findPrompt, validateFind } from "./find";
 import { initializeLocal, inferLocal } from "./firebase";
 import { ContentSearch, type SearchHit } from "./search";
@@ -1370,7 +1370,8 @@ export function mountWorkspace(root: HTMLElement) {
     result.className = "file-summary";
     result.append(element("h3", "Summary"));
     if (document.summary) {
-      result.append(element("p", document.summary.text));
+      // Saved summaries from before this fix are tidied when shown.
+      result.append(element("p", finishSentence(document.summary.text)));
       if (document.summary.topics.length)
         result.append(topicChips(document.summary.topics));
       const where = element(

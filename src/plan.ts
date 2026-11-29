@@ -105,7 +105,29 @@ export function clip(text: string, max: number): string {
   );
   if (sentence > max * 0.5) return cut.slice(0, sentence + 1);
   const space = cut.lastIndexOf(" ");
-  return (space > 0 ? cut.slice(0, space) : cut).replace(/[,;:s]+$/, "") + "…";
+  return (space > 0 ? cut.slice(0, space) : cut).replace(/[,;:\s]+$/, "") + "…";
+}
+
+/**
+ * The on-device model sometimes stops mid-sentence ("…to predict homicide,").
+ * End at the last full sentence when that keeps most of the text; otherwise
+ * drop the dangling punctuation or joining word and add an ellipsis.
+ */
+export function finishSentence(text: string): string {
+  const t = text.trim();
+  if (!t || /[.!?…)"”']$/.test(t)) return t;
+  const end = Math.max(
+    t.lastIndexOf(". "),
+    t.lastIndexOf("! "),
+    t.lastIndexOf("? "),
+  );
+  if (end > t.length * 0.5) return t.slice(0, end + 1);
+  return (
+    t
+      .replace(/[\s,;:\-–—]+$/, "")
+      .replace(/\s+(and|or|but|with|to|of|for|the|a|an|in|on|by|like)$/i, "") +
+    "…"
+  );
 }
 
 export function validateSummary(
@@ -124,7 +146,9 @@ export function validateSummary(
     throw new Error("The on-device model returned unreadable output.");
   }
   const summary =
-    typeof data.summary === "string" ? clip(data.summary.trim(), 240) : "";
+    typeof data.summary === "string"
+      ? finishSentence(clip(data.summary.trim(), 240))
+      : "";
   if (!summary) throw new Error("The on-device model returned no summary.");
   const topics = Array.isArray(data.topics)
     ? data.topics
