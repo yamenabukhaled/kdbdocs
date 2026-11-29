@@ -58,6 +58,7 @@ import {
   viewType,
 } from "./originals";
 import { comingUp, displayName, finishSentence } from "./plan";
+import { isTable, tablePage } from "./csv-view";
 import { findCandidates, findPrompt, validateFind } from "./find";
 import { initializeLocal, inferLocal } from "./firebase";
 import { ContentSearch, type SearchHit } from "./search";
@@ -152,7 +153,14 @@ export function mountWorkspace(root: HTMLElement) {
     const type = viewType(document.name);
     const file = await originalBlob(document);
     if (!file || !type) return;
-    const url = URL.createObjectURL(new Blob([file], { type }));
+    // CSV/TSV open as a readable table rather than raw comma-separated text.
+    const url = URL.createObjectURL(
+      isTable(document.name)
+        ? new Blob([tablePage(document.name, await file.text())], {
+            type: "text/html;charset=utf-8",
+          })
+        : new Blob([file], { type }),
+    );
     window.open(url, "_blank", "noopener");
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }

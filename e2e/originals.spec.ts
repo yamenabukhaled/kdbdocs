@@ -77,3 +77,44 @@ test("originals are kept on the device and can be opened, downloaded and restore
   );
   expect(outbound).toEqual([]);
 });
+
+test("a CSV opens as a readable table, with its content shown as text only", async ({
+  page,
+  context,
+}) => {
+  await page.route("**/*", (route) =>
+    route.request().url().startsWith("http://127.0.0.1:5190/")
+      ? route.continue()
+      : route.abort(),
+  );
+  await page.goto("/");
+  await expect(page.locator("#workspace-message")).toContainText("ready");
+  await page
+    .locator("#auto-organize")
+    .evaluate((el: HTMLInputElement) => (el.checked = false));
+  await page.locator("#library-files").setInputFiles([
+    {
+      name: "results.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from(
+        'model,test MAE\n"Linear, multiple",5.38\nNaive Bayes,<b>6.1</b>\n',
+      ),
+    },
+  ]);
+  await expect(page.locator("#document-count")).toHaveText("1");
+  await page.getByRole("button", { name: "Open results.csv" }).click();
+  const popup = context.waitForEvent("page");
+  await page
+    .locator(".file-actions")
+    .getByRole("button", { name: "Open", exact: true })
+    .click();
+  const table = await popup;
+  await expect(table.locator("th")).toHaveText(["model", "test MAE"]);
+  await expect(table.locator("tbody tr")).toHaveCount(2);
+  await expect(table.locator("tbody tr").first()).toContainText(
+    "Linear, multiple",
+  );
+  // Markup inside the file is shown as text, not rendered.
+  await expect(table.locator("tbody b")).toHaveCount(0);
+  await expect(table.locator("tbody")).toContainText("<b>6.1</b>");
+});
